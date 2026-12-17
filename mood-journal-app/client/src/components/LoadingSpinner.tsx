@@ -18,18 +18,18 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   };
 
   const colorClasses = {
-    primary: "text-amber-600 dark:text-amber-400",
-    secondary: "text-stone-600 dark:text-stone-400",
+    primary: "text-primary",
+    secondary: "text-sub",
     white: "text-white",
   };
 
   return (
-    <div className="flex flex-col justify-center items-center">
+    <div role="status" className="flex flex-col justify-center items-center">
       <div
-        className={`rounded-full border-2 border-current animate-spin border-t-transparent ${sizeClasses[size]} ${colorClasses[color]}`}
+        className={`rounded-full border-2 border-current motion-safe:animate-spin border-t-transparent ${sizeClasses[size]} ${colorClasses[color]}`}
       />
       {text && (
-        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+        <p className="mt-2 text-sm text-sub">
           {text}
         </p>
       )}

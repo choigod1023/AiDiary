@@ -1,8 +1,26 @@
 module.exports = {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
-  darkMode: "media",
+  darkMode: "class",
   theme: {
     extend: {
+      colors: {
+        bg: "var(--bg)",
+        surface: "var(--surface)",
+        ink: "var(--text)",
+        sub: "var(--text-sub)",
+        line: "var(--border)",
+        primary: "var(--primary)",
+        mood: {
+          happy: "var(--mood-happy)",
+          sad: "var(--mood-sad)",
+          angry: "var(--mood-angry)",
+          anxious: "var(--mood-anxious)",
+          calm: "var(--mood-calm)",
+          neutral: "var(--mood-neutral)",
+        },
+      },
+      borderRadius: { card: "var(--radius-card)" },
+      boxShadow: { soft: "var(--shadow-soft)" },
       screens: {
         'xs': '375px', // iPhone 13 Pro width
         'mobile': '390px', // iPhone 13 Pro max width
