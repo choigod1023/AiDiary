@@ -1,4 +1,5 @@
 import React from "react";
+import EmotionSelector from "./EmotionSelector";
 
 interface DiaryEditorProps {
   entry: {
@@ -26,7 +27,7 @@ interface DiaryEditorProps {
     visibility?: "private" | "shared";
   }) => void;
   onSave: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   isSaving?: boolean;
 }
 
@@ -38,135 +39,88 @@ const DiaryEditor: React.FC<DiaryEditorProps> = ({
   onCancel,
   isSaving = false,
 }) => {
+  const isNew = entry.id === "new";
+  const shared = (editData.visibility ?? entry.visibility) === "shared";
+
   return (
     <>
-      {/* 제목 */}
-      <div className="mb-6">
+      <div className={`rounded-card bg-surface p-5 text-ink sm:p-8 ${isNew ? "animate-in shadow-soft" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-sub">
+          <span>{entry.date}</span>
+          <span className="truncate">{entry.authorName || entry.userId}</span>
+          {!isNew && entry.emotion && (
+            <span className="flex items-center gap-2">
+              <span className="rounded-md bg-bg px-2 py-1 text-xs">AI</span>
+              <span className="w-10"><EmotionSelector emotion={entry.emotion} /></span>
+            </span>
+          )}
+        </div>
         <input
-          value={editData.title}
-          onChange={(e) =>
-            onEditDataChange({ ...editData, title: e.target.value })
-          }
-          disabled={editData.useAITitle} // AI 제목 생성 체크 시 비활성화
-          className={`w-full p-3 text-2xl font-bold rounded-lg text-black bg-amber-50 border-2 focus:outline-none focus:ring-2 light:focus:ring-amber-400 bark:focus:ring--400 resize-none ${
-            editData.useAITitle
-              ? "bg-amber-100 text-gray-500 border-gray-300 cursor-not-allowed dark:bg-gray-600 dark:text-gray-400 dark:border-gray-500"
-              : "bg-white border-amber-600 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-          }`}
-          placeholder={
-            editData.useAITitle
-              ? "AI가 자동으로 제목을 생성합니다"
-              : "제목을 입력하세요"
-          }
+          aria-label="일기 제목"
+          value={editData.useAITitle ? "" : editData.title}
+          onChange={(e) => onEditDataChange({ ...editData, title: e.target.value })}
+          disabled={editData.useAITitle}
+          className="mt-4 w-full border-b border-line bg-surface py-3 text-xl font-semibold placeholder:text-sub sm:text-2xl"
+          placeholder={editData.useAITitle ? "AI가 제목을 지어 줄게요" : "제목을 적어 주세요"}
         />
-      </div>
-
-      {/* 작성자 정보 */}
-      <div className="mb-4">
-        <div className="flex items-center space-x-2 text-sm text-amber-700 dark:text-amber-300">
-          <span className="font-medium">✍️ 작성자:</span>
-          <span>{entry.authorName || entry.userId}</span>
-        </div>
-      </div>
-
-      {/* 날짜 및 감정 */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="text-lg text-amber-800 dark:text-stone-200">
-          📅 {entry.date}
-        </div>
-        {/* 새로운 일기 작성 시에는 기분 선택 부분 숨김 */}
-        {entry.id !== "new" && (
-          <div className="flex flex-col items-end space-y-1">
-            <div className="text-sm font-medium text-amber-700 dark:text-amber-300">
-              오늘의 내 기분
-            </div>
-            <div className="text-2xl">{entry.emotion}</div>
-          </div>
-        )}
-      </div>
-
-      {/* AI 제목 생성 체크박스 */}
-      <div className="mb-4">
-        <label className="flex items-center space-x-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={editData.useAITitle}
-            onChange={(e) =>
-              onEditDataChange({ ...editData, useAITitle: e.target.checked })
-            }
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
-          />
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            AI가 제목과 감정을 자동으로 생성
-          </span>
-        </label>
-      </div>
-
-      {/* 공개 범위 토글 */}
-      <div className="mb-6">
-        <div className="flex justify-between items-center">
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            공개 범위
-          </span>
-          <button
-            type="button"
-            onClick={() =>
-              onEditDataChange({
-                ...editData,
-                visibility:
-                  (editData.visibility ?? entry.visibility) === "private"
-                    ? "shared"
-                    : "private",
-              })
-            }
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              (editData.visibility ?? entry.visibility) === "private"
-                ? "bg-gray-200 text-gray-700 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-300 dark:hover:bg-gray-500"
-                : "bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-            }`}
-          >
-            {(editData.visibility ?? entry.visibility) === "private"
-              ? "🔒 비공개"
-              : "🌍 공개"}
-          </button>
-        </div>
-      </div>
-
-      {/* 일기 내용 */}
-      <div className="mb-6">
         <textarea
+          aria-label="일기 내용"
           value={editData.entry}
-          onChange={(e) =>
-            onEditDataChange({ ...editData, entry: e.target.value })
-          }
+          onChange={(e) => onEditDataChange({ ...editData, entry: e.target.value })}
           rows={10}
-          className="p-4 w-full text-lg text-black bg-amber-50 rounded-lg border-2 border-amber-600 resize-none focus:outline-none focus:ring-2 light:focus:ring-amber-400 bark:focus:ring--400 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-          placeholder="일기 내용을 입력하세요"
+          className="mt-5 block min-h-[32dvh] w-full resize-y bg-surface text-base leading-8 placeholder:text-sub sm:text-lg sm:leading-8"
+          placeholder="오늘 있었던 일을 편하게 적어 보세요"
         />
+        <p className="mt-2 text-right text-sm tabular-nums text-sub">
+          {Array.from(editData.entry).length.toLocaleString("ko-KR")}자
+        </p>
+        <div className="mt-4 space-y-2 border-t border-line pt-4">
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium">
+            AI가 제목 지어 주기
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              checked={editData.useAITitle}
+              onChange={(e) => onEditDataChange({ ...editData, useAITitle: e.target.checked })}
+            />
+            <span aria-hidden="true" className="flex h-7 w-12 shrink-0 items-center rounded-full bg-sub p-1 peer-checked:justify-end peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2">
+              <span className="h-5 w-5 rounded-full bg-surface" />
+            </span>
+          </label>
+          <p className="text-sm text-sub">
+            {editData.useAITitle ? "저장하면 AI가 제목과 감정 이모지를 만들어요" : "저장하면 AI가 감정 이모지를 만들어요"}
+          </p>
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <span className="font-medium">공개 범위</span>
+            <button
+              type="button"
+              aria-pressed={shared}
+              aria-label="일기 공개"
+              onClick={() => onEditDataChange({ ...editData, visibility: shared ? "private" : "shared" })}
+              className={`pressable min-h-11 rounded-xl px-4 text-sm font-medium ${shared ? "bg-mood-calm text-primary" : "bg-bg text-ink"}`}
+            >
+              {shared ? "공개" : "비공개"}
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* 액션 버튼들 */}
-      <div className="flex justify-end mb-6 space-x-3">
+      <div className={isNew
+        ? "fixed inset-x-0 bottom-[var(--tab-space)] z-20 mx-auto w-full max-w-3xl px-4 sm:px-8 md:bottom-6"
+        : "mt-4 flex gap-3"}>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="pressable rounded-2xl bg-surface px-6 text-ink">
+            취소
+          </button>
+        )}
         <button
-          onClick={() => {
-            if (isSaving) return;
-            if (!editData.entry.trim()) return;
-            onSave();
-          }}
-          disabled={isSaving}
-          className={`px-6 py-3 text-white rounded-lg transition-colors ${
-            isSaving
-              ? "bg-gray-400 cursor-not-allowed dark:bg-gray-500"
-              : "bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700"
-          }`}
+          type="button"
+          onClick={onSave}
+          disabled={isSaving || !editData.entry.trim()}
+          className="pressable h-14 w-full rounded-2xl bg-primary text-lg font-semibold text-surface shadow-soft enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:bg-mood-neutral disabled:text-sub"
         >
-          {isSaving ? "⏳ 저장 중..." : "💾 저장"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="px-6 py-3 text-white bg-red-600 rounded-lg transition-colors hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
-        >
-          ❌ 취소
+          {isSaving ? "저장하고 있어요" : "저장하기"}
         </button>
       </div>
     </>
