@@ -39,7 +39,7 @@ const DiaryEditor: React.FC<DiaryEditorProps> = ({
       <div className={`rounded-card bg-surface p-5 text-ink sm:p-8 ${isNew ? "animate-in shadow-soft" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 text-body-3 text-sub">
           <span className="tabular-nums">{entry.date}</span>
-          <span className="truncate">{entry.authorName || entry.userId}</span>
+          {!IS_TOSS && <span className="truncate">{entry.authorName || entry.userId}</span>}
           {!isNew && entry.emotion && (
             <span className="flex items-center gap-2">
               {(!IS_TOSS || entry.aiEmotion) && <span className="rounded-md bg-bg px-2 py-1 text-caption-3">AI</span>}

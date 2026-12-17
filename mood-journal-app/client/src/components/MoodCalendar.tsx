@@ -1,4 +1,3 @@
-import { IS_TOSS } from "../config/target";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { DiaryEntry } from "../types/diary";
@@ -71,10 +70,9 @@ export default function MoodCalendar({ entries, getMood }: Props) {
               {...props}
               to={`/detail/${entry.id}`}
               aria-label={`${formatMonthDay(key)} ${mood.emoji} 일기 보기`}
-              className={`pressable ${cell} ${IS_TOSS && entry.aiEmotion ? "min-h-20" : ""} ${mood.background} hover:opacity-80`}
+              className={`pressable ${cell} ${mood.background} hover:opacity-80`}
             >
               {day}
-              {IS_TOSS && entry.aiEmotion && <span className="rounded-md bg-bg px-1 text-caption-3 text-sub">AI</span>}
               <span className="text-title-3">{mood.emoji}</span>
             </Link>
           );

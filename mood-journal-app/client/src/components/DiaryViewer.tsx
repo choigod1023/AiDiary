@@ -11,6 +11,7 @@ interface DiaryViewerProps {
   aiLoading: boolean;
   onAIFeedbackRequest: () => void;
   isOwner?: boolean;
+  actions?: React.ReactNode;
 }
 
 const card = "rounded-card bg-surface p-5 shadow-soft sm:p-6";
@@ -101,7 +102,7 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
 };
 
 export default function DiaryViewer({
-  entry, aiLoading, onAIFeedbackRequest, isOwner,
+  entry, aiLoading, onAIFeedbackRequest, isOwner, actions,
 }: DiaryViewerProps) {
   return (
     <>
@@ -114,13 +115,19 @@ export default function DiaryViewer({
             <div className="[&>span]:max-w-none [&>span>span:first-child]:hidden [&>span>span:last-child]:text-display">
               <EmotionSelector emotion={entry.emotion} />
             </div>
-            {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
+            {!IS_TOSS && entry.emotion && badge}
           </div>
-          <h1 className="mt-4 text-title-2 font-bold text-balance">{entry.title || "제목 없음"} {entry.aiTitle && badge}</h1>
+          <h1 className="mt-4 text-title-2 font-bold text-balance">{entry.title || "제목 없음"} {!IS_TOSS && entry.aiTitle && badge}</h1>
           <p className="mt-2 text-caption-1 tabular-nums text-sub">{entry.authorName || entry.userId} · {timestamp(entry.date)}</p>
+          {IS_TOSS && (entry.aiTitle || entry.aiEmotion) && (
+            <p className="mt-1 text-caption-2 text-sub">
+              {entry.aiTitle && entry.aiEmotion ? "제목과 감정은 AI가 만들었어요" : entry.aiTitle ? "제목은 AI가 만들었어요" : "감정은 AI가 분석했어요"}
+            </p>
+          )}
         </header>
         <p className="whitespace-pre-wrap p-5 text-reading sm:p-6">{entry.entry}</p>
       </article>
+      {actions}
       {entry.safety && entry.aiFeedback ? (
         <section className={card + " border border-line"} role="status">
           <h2 className="text-body-2 font-semibold text-primary">도움이 필요하면</h2>

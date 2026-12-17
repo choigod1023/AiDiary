@@ -1,3 +1,4 @@
 - 2026-12-17 저장소 복제(C:/Users/user/AiDiary), 앱인토스 요건 조사 기록. 리뉴얼 하위 세션은 폴더 신뢰 미승인으로 시작 실패.
 - 2026-12-17 리뉴얼 방향 결정(redesign.md), redesign 브랜치 생성, 기준 빌드 성공
 - 2026-12-17 리뉴얼 4단계 완료, 스크린샷 20장 저장(screens/), redesign 브랜치 푸시
+- 2026-12-17 redesign을 master에 병합(2ae59da). 토스 모드 이식(55ec522), 한글 타이포그래피 개편(6a3d46c). 근거 apps-in-toss-port.md, typography.md

@@ -72,24 +72,30 @@ const DiaryDetail: React.FC<DiaryDetailProps> = ({
     }
   };
 
-  const action = "pressable min-h-11 rounded-xl border border-line bg-surface px-3 font-medium hover:text-primary disabled:opacity-50";
+  const action = IS_TOSS
+    ? "pressable min-h-11 min-w-11 px-2 text-caption-1 text-sub hover:text-ink disabled:opacity-50"
+    : "pressable min-h-11 rounded-xl border border-line bg-surface px-3 font-medium hover:text-primary disabled:opacity-50";
+  const actions = (
+    <div className={IS_TOSS ? "flex justify-end gap-2" : "flex flex-wrap items-center gap-2 text-body-3"}>
+      {!IS_TOSS && <span className="mr-auto text-sub">{entry.visibility === "shared" ? "링크 공개" : "비공개"}</span>}
+      {!IS_TOSS && entry.visibility === "shared" && entry.shareToken && (
+        <button className={action} onClick={copyLink}>링크 복사</button>
+      )}
+      {isOwner && !isEditing && (
+        <button className={action} disabled={isSaving} onClick={() => {
+          setEditData({ title: entry.title, entry: entry.entry, useAITitle: false });
+          setIsEditing(true);
+        }}>
+          {IS_TOSS ? "수정" : "수정 및 공유 설정"}
+        </button>
+      )}
+      {isOwner && <button className={action} disabled={isSaving} onClick={handleDelete}>삭제</button>}
+    </div>
+  );
+
   return (
-    <div className="animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
-      <div className="flex flex-wrap items-center gap-2 text-body-3">
-        {!IS_TOSS && <span className="mr-auto text-sub">{entry.visibility === "shared" ? "링크 공개" : "비공개"}</span>}
-        {!IS_TOSS && entry.visibility === "shared" && entry.shareToken && (
-          <button className={action} onClick={copyLink}>링크 복사</button>
-        )}
-        {isOwner && !isEditing && (
-          <button className={action} disabled={isSaving} onClick={() => {
-            setEditData({ title: entry.title, entry: entry.entry, useAITitle: false });
-            setIsEditing(true);
-          }}>
-            {IS_TOSS ? "수정" : "수정 및 공유 설정"}
-          </button>
-        )}
-        {isOwner && <button className={action} disabled={isSaving} onClick={handleDelete}>삭제</button>}
-      </div>
+    <div className={`animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8 ${IS_TOSS ? "flex-1" : ""}`}>
+      {!IS_TOSS && actions}
       {isOwner && isEditing ? (
         <DiaryEditor
           entry={entry}
@@ -105,8 +111,10 @@ const DiaryDetail: React.FC<DiaryDetailProps> = ({
           aiLoading={aiLoading}
           onAIFeedbackRequest={onAIFeedbackRequest}
           isOwner={isOwner}
+          actions={IS_TOSS && isOwner && actions}
         />
       )}
+      {IS_TOSS && isOwner && isEditing && actions}
     </div>
   );
 };

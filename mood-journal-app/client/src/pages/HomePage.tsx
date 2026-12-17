@@ -72,10 +72,19 @@ export default function HomePage() {
   let streak = 0;
   while (byDay.has(last - streak)) streak++;
 
+  const recent = data?.entries.slice(0, 3) ?? [];
+
   return (
     <div className="animate-in mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
-      {IS_TOSS && <Link className="flex min-h-11 items-center justify-end text-body-2 font-medium text-primary" to="/settings">설정 및 일기 백업</Link>}
       <section className="relative isolate overflow-hidden rounded-card bg-surface px-6 py-8 shadow-soft sm:p-10">
+        {IS_TOSS && (
+          <Link to="/settings" aria-label="설정" className="pressable absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full text-sub hover:text-ink">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+              <path d="M10 2h4l.5 2.4 1.8.8 2.1-1.3 2.8 2.8-1.3 2.1.7 1.7L23 11v3l-2.4.5-.7 1.7 1.3 2.1-2.8 2.8-2.1-1.3-1.8.8L14 23h-4l-.5-2.4-1.8-.8-2.1 1.3-2.8-2.8 1.3-2.1-.7-1.7L1 14v-3l2.4-.5.7-1.7-1.3-2.1 2.8-2.8 2.1 1.3 1.8-.8Z" />
+              <circle cx="12" cy="12" r="3.5" />
+            </svg>
+          </Link>
+        )}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-80 blur-3xl">
           <div className="absolute -left-12 -top-24 h-72 w-1/2 rounded-full bg-mood-happy" />
           <div className="absolute -bottom-28 left-1/4 h-72 w-1/2 rounded-full bg-mood-calm" />
@@ -100,23 +109,26 @@ export default function HomePage() {
               <Link className="inline-flex min-h-11 items-center text-body-3 font-medium text-primary hover:underline" to="/list">전체 보기</Link>
             </div>
             <ul className="space-y-3">
-              {data.entries.slice(0, 3).map((entry) => (
+              {recent.map((entry) => (
                 <li key={entry.id}>
                   <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
                     <EmotionSelector emotion={entry.emotion}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body-2 font-semibold">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
+                        <span className="block truncate text-body-2 font-semibold">{entry.title || "제목 없음"}</span>
                         <span className="line-clamp-2 text-body-3 text-sub">{entry.entry}</span>
-                        <span className="text-body-3 tabular-nums text-sub">
+                        <span className="flex items-center gap-2 text-caption-2 tabular-nums text-sub">
                           {formatMonthDay(entry.date)}
+                          {(entry.aiTitle || entry.aiEmotion || (!IS_TOSS && entry.emotion)) && badge}
                         </span>
                       </span>
-                      {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
                     </EmotionSelector>
                   </Link>
                 </li>
               ))}
             </ul>
+            {IS_TOSS && recent.some(entry => entry.aiTitle || entry.aiEmotion) && (
+              <p className="mt-3 text-caption-2 text-sub">제목과 감정 이모지는 AI가 만들었어요</p>
+            )}
             {!data.entries.length && <p className="text-sub">첫 일기를 쓰면 여기에 보여요.</p>}
           </section>
 
@@ -138,11 +150,13 @@ export default function HomePage() {
                         <span className="sr-only">기록 없음</span>
                       </span>
                     )}
-                    {IS_TOSS && entry?.aiEmotion && badge}
                   </li>
                 );
               })}
             </ol>
+            {IS_TOSS && weekdays.some((_, index) => byDay.get(monday + index)?.aiEmotion) && (
+              <p className="mt-3 text-caption-2 text-sub">감정은 AI가 분석했어요</p>
+            )}
           </section>
 
           <section className={card}>

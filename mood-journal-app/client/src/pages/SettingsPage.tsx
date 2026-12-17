@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import AIConsent from "../components/AIConsent";
 import { clearEntries, diaryRepo, mergeBackup } from "../utils/diaryRepo";
 import { dayKey } from "../utils/date";
 
+const action = "pressable block min-h-12 w-full text-left text-body-2 disabled:opacity-50";
+
 export default function SettingsPage() {
+  const fileInput = useRef<HTMLInputElement>(null);
   const client = useQueryClient();
   const [message, setMessage] = useState("");
   const [reading, setReading] = useState(false);
@@ -55,18 +58,18 @@ export default function SettingsPage() {
       <section className="space-y-4 rounded-card bg-surface p-5 shadow-soft">
         <h2 className="text-title-3 font-semibold">일기 백업</h2>
         <p className="text-sub">앱을 삭제하면 기기에 저장된 일기도 지워져요. 가끔 백업해 주세요.</p>
-        <button className="min-h-11 text-primary" onClick={download}>백업 내보내기</button>
-        <p className="text-sub">같은 ID의 일기는 기기에 있는 내용을 유지해요.</p>
-        <label className="block text-body-2 font-semibold text-primary">
-          백업 가져오기
-          <input className="mt-2 block min-h-11 w-full text-ink" type="file" accept=".json,application/json" disabled={reading}
-            onChange={event => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void restore(file);
-            }} />
-        </label>
-        <button className="min-h-11 border-t border-line text-sub" disabled={reading} onClick={erase}>일기 전체 삭제</button>
+        <p className="text-sub">이미 있는 일기는 기기에 있는 내용을 그대로 둬요.</p>
+        <input ref={fileInput} hidden type="file" accept=".json,application/json" disabled={reading}
+          onChange={event => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void restore(file);
+          }} />
+        <div className="divide-y divide-line">
+          <button className={action} onClick={download}>백업 내보내기</button>
+          <button className={action} disabled={reading} onClick={() => fileInput.current?.click()}>백업 가져오기</button>
+          <button className={action + " text-red-700 dark:text-red-400"} disabled={reading} onClick={erase}>일기 전체 삭제</button>
+        </div>
         <p role="status">{reading ? "일기를 가져오고 있어요." : message}</p>
       </section>
       <AIConsent />

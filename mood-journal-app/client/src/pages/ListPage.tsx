@@ -64,6 +64,9 @@ export default function ListPage() {
               </button>
             ))}
           </div>
+          {IS_TOSS && rows.some(({ entry }) => entry.aiTitle || entry.aiEmotion) && (
+            <p className="text-caption-2 text-sub">제목과 감정 이모지는 AI가 만들었어요</p>
+          )}
           {Array.from(months, ([key, group]) => (
             <section key={key} className={card}>
               <h2 className="mb-4 text-caption-1 font-semibold tabular-nums text-sub">
@@ -75,11 +78,13 @@ export default function ListPage() {
                     <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
                       <EmotionSelector emotion={entry.emotion}>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body-2 font-semibold">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
+                          <span className="block truncate text-body-2 font-semibold">{entry.title || "제목 없음"}</span>
                           <span className="block truncate text-body-3 text-sub">{entry.entry?.trim().split(/\r?\n/, 1)[0]}</span>
-                          {date && <span className="text-caption-2 tabular-nums text-sub">{formatMonthDay(date)}</span>}
+                          <span className="flex items-center gap-2 text-caption-2 tabular-nums text-sub">
+                            {date && formatMonthDay(date)}
+                            {(entry.aiTitle || entry.aiEmotion || (!IS_TOSS && entry.emotion)) && badge}
+                          </span>
                         </span>
-                        {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
                       </EmotionSelector>
                     </Link>
                   </li>

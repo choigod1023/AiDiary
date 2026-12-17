@@ -34,3 +34,4 @@ yarn-error.log*
 # 앱인토스 빌드 산출물과 작업 기록
 *.ait
 progress-toss.md
+progress-typo.md

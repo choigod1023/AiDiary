@@ -112,16 +112,18 @@ export default function StatsPage() {
         {hasMore && history.isLoading && <p role="status" className="mt-3 text-body-3 text-sub">이전 일기를 불러오고 있어요.</p>}
         {history.error && <p role="alert" className="mt-3 text-body-3 text-sub">이전 일기를 불러오지 못해 최근 10편만 보여 드려요.</p>}
       </section>
-      <p className="flex items-center gap-2 text-body-3 text-sub">{badge} {IS_TOSS ? "감정 비율과 추이는 AI가 분석한 일기만 반영해요." : "AI가 일기 내용을 분석한 결과예요"}</p>
-      <div className="grid grid-cols-2 gap-4 sm:gap-6">
+      <p className={IS_TOSS ? "text-caption-2 text-sub" : "flex items-center gap-2 text-body-3 text-sub"}>{!IS_TOSS && badge} {IS_TOSS ? "감정 비율과 추이는 AI가 분석한 일기만 반영해요." : "AI가 일기 내용을 분석한 결과예요"}</p>
+      <div className={IS_TOSS ? "grid grid-cols-[2fr_3fr] gap-4 sm:grid-cols-2 sm:gap-6" : "grid grid-cols-2 gap-4 sm:gap-6"}>
         <section className={card}>
-          <h2 className="text-title-3 font-semibold text-sub">총 일기 수</h2>
+          <h2 className={IS_TOSS ? "text-body-2 font-semibold text-sub sm:text-title-3" : "text-title-3 font-semibold text-sub"}>총 일기 수</h2>
           <p className="mt-4 text-display font-bold tabular-nums">
             {total !== undefined ? <>{total}<span className="ml-1 text-body-2">편</span></> : "—"}
           </p>
         </section>
         <section className={card}>
-          <h2 className="flex flex-wrap items-center gap-1 text-title-3 font-semibold text-sub">가장 많이 느낀 감정 {badge}</h2>
+          <h2 className={IS_TOSS ? "flex items-center gap-1 text-body-2 font-semibold text-sub sm:text-title-3" : "flex flex-wrap items-center gap-1 text-title-3 font-semibold text-sub"}>
+            {IS_TOSS ? "자주 느낀 감정" : "가장 많이 느낀 감정"} {badge}
+          </h2>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-body-2 font-semibold">
             {top ? <><span aria-hidden="true" className="text-display">{top.emoji}</span>{!IS_TOSS || top.emoji !== top.label ? top.label : null}</> : "—"}
           </p>
