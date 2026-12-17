@@ -7,11 +7,14 @@
 
 - 무인증 AI 경로 비용 방어와 모델 변경(gpt-6-luna, 제목과 감정 JSON 한 번 호출). 자세한 내용 wiki/apps-in-toss-port.md "AI 비용 방어와 모델"
 - 2026-12-18 AI 응답 품질 수정(60eb388): 제목 사실성, 이모지 1개, 해요체. 운영 8편 시험 통과
+- 2026-12-18 업로드 전 보완: 국외 이전 동의 7항목, 19세 안내 카드, wiki/toss-listing/(아이콘, 스크린샷 4장, 문안, 처리방침 초안), .ait 재생성
 
 ## 막힌 것 (사용자님 결정 필요)
 - MongoDB 클러스터 주소가 DNS에 없음: 웹 모드 로그인과 서버 저장 불가(토스 모드는 무관)
 
 ## 사용자님이 하실 일
+- 앱인토스 콘솔 가입, wiki/toss-listing/listing.md 문안과 이미지 입력, 고객문의 이메일 입력, 카테고리 선택
+- 처리방침 초안의 운영자 이름, 이메일, 시행일 채우고 게시 방법 선택(GitHub Pages, Notion, 클라이언트 웹)
 - 선택: Upstash Redis 무료 가입 후 Vercel 환경변수 UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN 등록(인스턴스 사이 공유 제한). 선택: AI_DAILY_LIMIT, OPENAI_MODEL
 
 ## 다음 할 일

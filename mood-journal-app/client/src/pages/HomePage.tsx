@@ -12,6 +12,7 @@ import HomeDesktop from "./HomeDesktop";
 
 const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 const dayMs = 86400000;
+const introKey = "mj_intro_v1";
 const seoulOffset = 9 * 3600000;
 const dayNumber = (time: number) => Math.floor((time + seoulOffset) / dayMs);
 function safeTime(value: string) {
@@ -60,6 +61,8 @@ export default function HomePage() {
     return () => { mounted = false; };
   }, [authState.isAuthenticated, authState.isLoading]);
 
+  const [introSeen, setIntroSeen] = useState(() => localStorage.getItem(introKey) === "true");
+
   const today = dayNumber(now);
   const monday = today - (new Date(today * dayMs).getUTCDay() + 6) % 7;
   const byDay = new Map<number, DiaryEntry>();
@@ -96,6 +99,17 @@ export default function HomePage() {
           오늘 기록하기
         </Link>
       </section>
+
+      {IS_TOSS && !introSeen && (
+        <section aria-label="처음 안내" className="rounded-card border border-line bg-surface p-5 shadow-soft">
+          <p className="text-body-2 font-semibold">MoodJournal은 만 19세 이상이 쓰는 일기 앱이에요.</p>
+          <p className="mt-2 text-body-3 text-sub">일기는 이 기기에만 저장돼요. AI 기능은 첫 일기를 쓸 때 동의를 받은 뒤에만 써요.</p>
+          <button type="button" className="mt-3 min-h-11 rounded-xl px-3 text-primary" onClick={() => {
+            try { localStorage.setItem(introKey, "true"); } catch { /* 저장이 안 돼도 이번에는 닫아요. */ }
+            setIntroSeen(true);
+          }}>확인했어요</button>
+        </section>
+      )}
 
       {!authState.isAuthenticated ? (
         <p className={card}>로그인하면 최근 일기와 이번 주 감정을 모아 볼 수 있어요.</p>

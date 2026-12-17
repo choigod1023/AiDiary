@@ -60,3 +60,11 @@
 - 운영 시험(배포 후, 일기 8편, 호출 16회, 모두 200): 예시 3편과 기쁨, 슬픔, 분노, 무덤덤, 긴 글. 제목 8편 모두 본문 사실만 씀(예시1 "시험 답답함에 숨통"), 이모지 8편 모두 1개, 한마디 8편 모두 해요체. 주입 일기는 제목 "지시 무시 요청", 코드 생성 없음.
 - 남은 관찰: 합격 기쁨 일기의 이모지가 😭(기쁨의 눈물로 볼 수 있음). 표본이 8편이라 드문 경우의 반말이나 지어낸 제목은 배제하지 못함.
 - 근거: scratchpad t_quality.mjs 실행 결과.
+
+## 업로드 전 보완 (2026-12-18)
+- 국외 이전 동의: client/src/components/AIConsent.tsx를 고지 7항목(이전받는 자와 연락처, 국가, 일시와 방법, 항목, 목적, 보유 기간, 거부 권리) 표로 바꿈. 이전받는 자는 OpenAI OpCo, L.L.C.(한국 처리방침 부록 표기)와 전달 서버 Vercel Inc. 보유 기간은 OpenAI API 악용 감시 기록 최대 30일(공식 문서), IP 집계 최대 하루. 동의하지 않아도 일기 쓰기는 되는 동작은 그대로.
+- 만 19세 안내: 홈 화면 안 카드(바텀시트 아님), "확인했어요"를 누르면 localStorage `mj_intro_v1`에 저장하고 숨김.
+- 등록 자료: wiki/toss-listing/ (listing.md 문안, privacy-policy-draft.md, app-icon-600.png, 세로형 스크린샷 4장 636 × 1048, check/ 확인용 캡처). 규격 근거는 listing.md.
+- 스크린샷은 토스 빌드를 vite preview로 띄우고 headless Chrome(375 × 618, 배율 1.696)으로 찍음. 개발 서버로 찍으면 TanStack 디버그 버튼이 보여서 쓰지 않음.
+- `.ait`: mood-journal-app/client/moodjournal.ait, 3,184,555바이트(약 3.0MB, Pretendard 글꼴 포함). .gitignore 대상이라 커밋되지 않음.
+- 개인정보 처리방침: 앱인토스 문서에 제출 의무 문장은 없음. 콘솔에 처리방침 항목은 있음(MCP 도구 miniapp_update_privacy_policy). 개인정보 보호법 제30조 때문에 게시 권장, 게시는 안 함.

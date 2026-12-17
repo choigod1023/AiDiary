@@ -6,3 +6,4 @@
 - 2026-12-17 무인증 AI 경로 비용 방어(Origin 검사, Vercel IP 헤더, 전역 하루 상한, CORS 와일드카드 삭제), 모델 gpt-6-luna와 JSON 한 번 호출로 변경. 근거 apps-in-toss-port.md
 - 2026-12-17 moodjournal: 결제 후 운영 AI 시험 통과, 품질 문제 3건 기록 (wiki/apps-in-toss-port.md)
 - 2026-12-18 AI 응답 품질 수정(제목 사실성, 이모지 1개, 해요체), 운영 8편 시험 통과(60eb388). 근거 apps-in-toss-port.md
+- 2026-12-18 앱인토스 업로드 전 보완: 국외 이전 동의 7항목, 19세 안내 카드, 아이콘과 스크린샷, 등록 문안, 처리방침 초안, .ait 재생성. 근거 apps-in-toss-port.md, toss-listing/
