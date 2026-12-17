@@ -117,7 +117,6 @@ const DiaryDetail: React.FC<DiaryDetailProps> = ({
           isOwner={isOwner}
         />
       )}
-      <p className="break-all text-right text-sm text-sub">ID: {entry.id}</p>
     </div>
   );
 };

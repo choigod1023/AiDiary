@@ -1,327 +1,167 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { match, P } from "ts-pattern";
-import { diaryApi } from "../utils/api";
-import StatsChart from "../components/StatsChart";
-import LoadingSpinner from "../components/LoadingSpinner";
 import { useAuth } from "../contexts/AuthContext";
+import type { DiaryEntry } from "../types/diary";
+import { api, diaryApi } from "../utils/api";
+import MoodCalendar from "../components/MoodCalendar";
+import EmotionChart from "../components/EmotionChart";
+import StatsChart from "../components/StatsChart";
 
-interface EmotionMix {
-  date: string;
-  emotions: {
-    [key: string]: number;
+const card = "min-w-0 rounded-card bg-surface p-5 shadow-soft sm:p-6";
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
+
+const moods = [
+  { keys: ["happy", "joy", "행복", "기쁨"], faces: "😊😄😁😀🥰😍🙂😆🥳😂", background: "bg-mood-happy" },
+  { keys: ["sad", "슬픔", "우울"], faces: "😢😭😞😔🥲☹", background: "bg-mood-sad" },
+  { keys: ["angry", "분노", "화남", "짜증"], faces: "😠😡🤬😤", background: "bg-mood-angry" },
+  { keys: ["anxious", "불안", "걱정", "긴장"], faces: "😰😟😥", background: "bg-mood-anxious" },
+  { keys: ["fear", "두려움"], faces: "😨😱", background: "bg-mood-anxious" },
+  { keys: ["calm", "평온", "편안함", "안정"], faces: "😌☺🌿", background: "bg-mood-calm" },
+  { keys: ["surprised", "놀람"], faces: "😮😲", background: "bg-mood-happy" },
+  { keys: ["disgust", "혐오"], faces: "🤢", background: "bg-mood-angry" },
+  { keys: ["neutral", "보통", "중립"], faces: "😐", background: "bg-mood-neutral" },
+  { keys: ["anticipation", "기대", "설렘"], faces: "🤩", background: "bg-mood-happy" },
+];
+
+function getMood(emotion: string) {
+  const value = emotion?.trim().toLowerCase() || "";
+  const face = Array.from(value)[0];
+  const mood = moods.find(({ keys, faces }) => keys.includes(value) || (face && faces.includes(face)));
+  return {
+    label: mood && /^[a-z]+$/.test(value) ? mood.keys.find(key => /[가-힣]/.test(key))! : emotion,
+    emoji: /\p{Extended_Pictographic}/u.test(value) ? value : mood ? Array.from(mood.faces)[0] : "📝",
+    background: mood?.background ?? "bg-mood-neutral",
   };
 }
 
-interface OverallStats {
-  totalEntries: number;
-  averageEmotions: {
-    [key: string]: number;
+function readTheme() {
+  const styles = getComputedStyle(document.documentElement);
+  const token = (name: string) => styles.getPropertyValue(name).trim();
+  return {
+    font: { family: '"Pretendard Variable", Pretendard, sans-serif', size: 12 },
+    text: token("--text-sub"),
+    grid: token("--border"),
+    ink: token("--text"),
+    surface: token("--surface"),
+    motion: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    moodColor: (background: string) => token(background.replace("bg-", "--")),
   };
-  emotionTrends: EmotionMix[];
 }
 
-const StatsPage: React.FC = () => {
-  const navigate = useNavigate();
+export type ChartTheme = ReturnType<typeof readTheme>;
+export type EmotionRow = { key: string; label: string; value: number; color: string };
+
+// getList는 첫 페이지의 일기만 반환하고 전체 편수는 생략해요.
+const pageSize = 10;
+async function getHistory(signal: AbortSignal) {
+  const older: DiaryEntry[] = [];
+  for (let page = 2; ; page++) {
+    const result = await api.get("api/diary", {
+      searchParams: { page, limit: pageSize }, signal,
+    }).json<{
+      entries: (DiaryEntry & { entryId?: number })[];
+      total: number;
+      totalPages: number;
+    }>();
+    for (const entry of result.entries) {
+      older.push({ ...entry, id: entry.entryId ?? entry.id });
+    }
+    if (page >= result.totalPages || !result.entries.length) {
+      return { older, total: result.total };
+    }
+  }
+}
+
+export default function StatsPage() {
   const { authState } = useAuth();
-
-  // React Query를 사용한 감정 통계 조회 (인증된 경우에만)
-  const {
-    data: stats,
-    isLoading,
-    error,
-  } = useQuery<OverallStats>({
+  const enabled = authState.isAuthenticated && !authState.isLoading;
+  const list = useQuery({
+    queryKey: ["diary-list"],
+    queryFn: diaryApi.getList,
+    staleTime: 2 * 60 * 1000,
+    enabled,
+  });
+  const hasMore = list.data?.length === pageSize;
+  const history = useQuery({
+    queryKey: ["diary-list", "history", list.dataUpdatedAt],
+    queryFn: ({ signal }) => getHistory(signal),
+    enabled: enabled && hasMore,
+    staleTime: 2 * 60 * 1000,
+  });
+  const entries = [...(list.data ?? []), ...(history.data?.older ?? [])];
+  const total = hasMore ? history.data?.total : list.data?.length;
+  const stats = useQuery({
     queryKey: ["emotion-stats"],
     queryFn: diaryApi.getEmotionStats,
-    staleTime: 5 * 60 * 1000, // 5분
-    enabled: authState.isAuthenticated && !authState.isLoading, // 인증된 경우에만 실행
+    enabled,
   });
 
-  // 인증 로딩 중이거나 인증되지 않은 경우
-  if (authState.isLoading) {
-    return (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="w-[50vw] flex flex-col">
-          <div className="mb-12 w-full">
-            <div className="flex justify-between items-center mb-8">
-              <button
-                onClick={() => navigate(-1)}
-                className="px-4 py-2 rounded-lg transition-colors bg-stone-300 text-stone-900 hover:bg-stone-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-              >
-                뒤로 가기
-              </button>
-              <h1 className="text-4xl font-bold">감정 분석 통계</h1>
-              <div className="w-[100px]"></div>
-            </div>
-          </div>
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner size="lg" text="인증 상태를 확인하는 중..." />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const [theme, setTheme] = useState(readTheme);
+  useEffect(() => {
+    const update = () => setTheme(readTheme());
+    const observer = new MutationObserver(update);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    motion.addEventListener("change", update);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", update);
+    };
+  }, []);
 
-  // 인증되지 않은 경우 로그인 페이지로 리다이렉트
-  if (!authState.isAuthenticated) {
-    navigate("/login?from=/stats");
-    return null;
-  }
+  if (authState.isLoading) return <p role="status" className={card}>로그인 정보를 확인하고 있어요.</p>;
+  if (!authState.isAuthenticated) return <Navigate to="/login?from=/stats" />;
 
-  // ts-pattern을 사용한 상태별 렌더링
-  return match({ isLoading, error, stats })
-    .with({ isLoading: true }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="w-[50vw] flex flex-col">
-          <div className="mb-12 w-full">
-            <div className="flex justify-between items-center mb-8">
-              <button
-                onClick={() => navigate(-1)}
-                className="px-4 py-2 rounded-lg transition-colors bg-stone-300 text-stone-900 hover:bg-stone-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-              >
-                뒤로 가기
-              </button>
-              <h1 className="text-4xl font-bold">감정 분석 통계</h1>
-              <div className="w-[100px]"></div>
-            </div>
-          </div>
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner size="lg" text="통계 데이터를 불러오는 중..." />
-          </div>
-        </div>
-      </div>
-    ))
-    .with({ error: P.not(null) }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="w-[50vw] flex flex-col">
-          <div className="mb-12 w-full">
-            <div className="flex justify-between items-center mb-8">
-              <button
-                onClick={() => navigate(-1)}
-                className="px-4 py-2 rounded-lg transition-colors bg-stone-300 text-stone-900 hover:bg-stone-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-              >
-                뒤로 가기
-              </button>
-              <h1 className="text-4xl font-bold">감정 분석 통계</h1>
-              <div className="w-[100px]"></div>
-            </div>
-          </div>
-          <div className="p-4 bg-red-100 rounded-lg border border-red-200 dark:bg-red-900 dark:border-red-800">
-            <p className="text-red-800 dark:text-red-200">
-              통계 데이터를 불러오는데 실패했습니다. 다시 시도해주세요.
-            </p>
-          </div>
-        </div>
-      </div>
-    ))
-    .with({ stats: P.nullish }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="w-[50vw] flex flex-col">
-          <div className="mb-12 w-full">
-            <div className="flex justify-between items-center mb-8">
-              <button
-                onClick={() => navigate(-1)}
-                className="px-4 py-2 rounded-lg transition-colors bg-stone-300 text-stone-900 hover:bg-stone-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-              >
-                뒤로 가기
-              </button>
-              <h1 className="text-4xl font-bold">감정 분석 통계</h1>
-              <div className="w-[100px]"></div>
-            </div>
-          </div>
-          <div className="py-16 text-center text-stone-600 dark:text-stone-400">
-            <p className="text-lg">통계 데이터가 없습니다.</p>
-          </div>
-        </div>
-      </div>
-    ))
-    .otherwise(({ stats }) => {
-      if (!stats) return null;
-      // 파생 통계 계산
-      const emotionLabelMap: Record<string, string> = {
-        happy: "행복",
-        sad: "슬픔",
-        angry: "화남",
-        neutral: "보통",
-        surprised: "놀람",
-        fear: "두려움",
-        disgust: "혐오",
-      };
-
-      const sortedTrends = [...stats.emotionTrends].sort(
-        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
-      const totalsByDay = sortedTrends.map((d) =>
-        Object.values(d.emotions || {}).reduce(
-          (acc, v) => acc + (typeof v === "number" ? v : 0),
-          0
-        )
-      );
-
-      const sumLastN = (n: number) =>
-        (totalsByDay.length > 0 ? totalsByDay.slice(-n) : []).reduce(
-          (a, b) => a + b,
-          0
-        );
-
-      const weeklyEntries = sumLastN(7);
-      const monthlyEntries = sumLastN(30);
-      const activeDays = totalsByDay.filter((t) => t > 0).length;
-
-      // 최장/현재 연속 작성일 계산
-      let longestStreak = 0;
-      let currentStreakCalc = 0;
-      for (const total of totalsByDay) {
-        if (total > 0) {
-          currentStreakCalc += 1;
-          if (currentStreakCalc > longestStreak)
-            longestStreak = currentStreakCalc;
-        } else {
-          currentStreakCalc = 0;
-        }
-      }
-      // 현재 연속: 끝에서부터 연속된 활성 일수 계산
-      let currentStreak = 0;
-      for (let i = totalsByDay.length - 1; i >= 0; i -= 1) {
-        if (totalsByDay[i] > 0) currentStreak += 1;
-        else break;
-      }
-
-      // 최다 감정 및 상위 3개 감정
-      const avgEntries = Object.entries(stats.averageEmotions || {});
-      const topEmotionEntry = avgEntries.reduce(
-        (best, cur) => (cur[1] > (best?.[1] ?? -Infinity) ? cur : best),
-        undefined as [string, number] | undefined
-      );
-      const topEmotionName = topEmotionEntry
-        ? emotionLabelMap[topEmotionEntry[0]] || topEmotionEntry[0]
-        : "없음";
-      const top3Emotions = avgEntries
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([k, v]) => ({ name: emotionLabelMap[k] || k, value: v }));
-
-      const dateRange = {
-        start: sortedTrends[0]?.date,
-        end: sortedTrends[sortedTrends.length - 1]?.date,
-      };
-      return (
-        <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-          <div className="flex flex-col pt-5 w-full px-mobile">
-            <div className="mb-12 w-full">
-              <div className="flex justify-between items-center mb-8">
-                <button
-                  onClick={() => navigate(-1)}
-                  className="px-4 py-2 rounded-lg transition-colors bg-stone-300 text-stone-900 hover:bg-stone-400 dark:bg-gray-600 dark:text-white dark:hover:bg-gray-700"
-                >
-                  뒤로 가기
-                </button>
-                <h1 className="text-4xl font-bold">감정 분석 통계</h1>
-                <div className="w-[100px]"></div>
-              </div>
-              <div className="grid grid-cols-1 gap-8 mb-12 w-full md:grid-cols-2">
-                <div className="p-6 bg-white rounded-xl border border-amber-200 shadow-sm dark:bg-gray-800 dark:border-gray-700">
-                  <h2 className="mb-4 text-2xl font-semibold">전체 통계</h2>
-                  <div className="grid grid-cols-2 gap-4 text-base">
-                    <div className="text-stone-600 dark:text-stone-300">
-                      총 일기 수
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {stats.totalEntries}개
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      최근 7일 작성
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {weeklyEntries}개
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      최근 30일 작성
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {monthlyEntries}개
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      활동한 일수
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {activeDays}일
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      최장 연속 작성
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {longestStreak}일
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      현재 연속 작성
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {currentStreak}일
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      가장 많은 감정
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {topEmotionName}
-                    </div>
-
-                    <div className="text-stone-600 dark:text-stone-300">
-                      상위 감정 Top3
-                    </div>
-                    <div className="text-lg font-semibold text-right">
-                      {top3Emotions
-                        .map((e) => `${e.name} ${e.value.toFixed(1)}%`)
-                        .join(" · ")}
-                    </div>
-
-                    {dateRange.start && dateRange.end && (
-                      <>
-                        <div className="text-stone-600 dark:text-stone-300">
-                          데이터 범위
-                        </div>
-                        <div className="text-lg font-semibold text-right">
-                          {new Date(dateRange.start).toLocaleDateString()} ~{" "}
-                          {new Date(dateRange.end).toLocaleDateString()}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="p-6 bg-white rounded-xl border border-amber-200 shadow-sm dark:bg-gray-800 dark:border-gray-700">
-                  <h3 className="mb-4 text-xl font-semibold">평균 감정 비율</h3>
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {Object.entries(stats.averageEmotions).map(
-                      ([emotion, value]) => (
-                        <div
-                          key={emotion}
-                          className="flex flex-col items-center p-3 bg-amber-50 rounded-lg border border-amber-100 dark:bg-gray-700 dark:border-gray-600"
-                        >
-                          <span className="mb-1 text-sm">{emotion}</span>
-                          <span className="text-lg font-bold">
-                            {value.toFixed(1)}%
-                          </span>
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="w-full min-h-[800px] flex flex-col gap-12">
-              <StatsChart emotionData={stats.emotionTrends} />
-            </div>
-          </div>
-        </div>
-      );
+  const rows = Object.entries(stats.data?.averageEmotions ?? {})
+    .filter(([, value]) => Number.isFinite(value) && value > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, value]) => {
+      const mood = getMood(key);
+      return { key, value, ...mood, color: theme.moodColor(mood.background) };
     });
-};
+  const top = rows[0];
+  const trends = stats.data?.emotionTrends ?? [];
 
-export default StatsPage;
+  return (
+    <div className="animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
+      <h1 className="text-2xl font-semibold">감정 통계</h1>
+      <section aria-label="감정 캘린더" className={card}>
+        {list.data ? <MoodCalendar entries={entries} getMood={getMood} /> : list.error ? (
+          <p role="alert">일기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        ) : <p role="status">일기를 불러오고 있어요.</p>}
+        {hasMore && history.isLoading && <p role="status" className="mt-3 text-sm text-sub">이전 일기를 불러오고 있어요.</p>}
+        {history.error && <p role="alert" className="mt-3 text-sm text-sub">이전 일기를 불러오지 못해 최근 10편만 보여 드려요.</p>}
+      </section>
+      <p className="flex items-center gap-2 text-sm text-sub">{badge} AI가 일기 내용을 분석한 결과예요</p>
+      <div className="grid grid-cols-2 gap-4 sm:gap-6">
+        <section className={card}>
+          <h2 className="text-sm text-sub">총 일기 수</h2>
+          <p className="mt-4 text-3xl font-semibold tabular-nums">
+            {total !== undefined ? <>{total}<span className="ml-1 text-base">편</span></> : "—"}
+          </p>
+        </section>
+        <section className={card}>
+          <h2 className="flex flex-wrap items-center gap-1 text-sm text-sub">가장 많이 느낀 감정 {badge}</h2>
+          <p className="mt-3 flex flex-wrap items-center gap-2 font-semibold">
+            {top ? <><span aria-hidden="true" className="text-4xl">{top.emoji}</span>{top.label}</> : "—"}
+          </p>
+        </section>
+      </div>
+      {stats.isLoading ? <p role="status" className={card}>감정 통계를 불러오고 있어요.</p>
+        : stats.error ? <p role="alert" className={card}>감정 통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        : !top ? <p className={card}>아직 분석한 감정이 없어요.</p> : (
+          <>
+            <section className={card}>
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">평균 감정 비율 {badge}</h2>
+              <EmotionChart rows={rows} theme={theme} />
+            </section>
+            <section className={card}>
+              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">감정 추이 {badge}</h2>
+              <StatsChart emotionData={trends} rows={rows.slice(0, 5)} theme={theme} />
+            </section>
+          </>
+        )}
+    </div>
+  );
+}
