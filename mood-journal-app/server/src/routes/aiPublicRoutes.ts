@@ -1,50 +1,105 @@
 import express, { Request, Response, NextFunction } from "express";
 import {
-  summarizeTitle,
-  convertEmotionToEmoji,
+  analyzeEntry,
   generateAIFeedback,
 } from "../../utils/summaryUtils";
+import { allowedOriginsAll } from "../allowedOrigins";
 
 // 앱인토스(로그인 없는 기기 저장) 모드용 AI 경로.
 // 일기 본문은 분석에만 쓰고 DB에 저장하지 않는다.
 const router = express.Router();
 
-const MAX_ENTRY_LENGTH = 5000;
-const WINDOW_MS = 60 * 60 * 1000; // 1시간
-const MAX_REQUESTS_PER_WINDOW = 30;
+const MAX_ENTRY_LENGTH = 3000;
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 500;
 
-// 서버리스 인스턴스마다 따로 세는 간단한 제한. 인스턴스가 바뀌면 초기화된다.
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-function clientKey(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  const ip = Array.isArray(forwarded)
-    ? forwarded[0]
-    : (forwarded || "").split(",")[0].trim();
-  return ip || req.ip || "unknown";
-}
-
-function rateLimit(req: Request, res: Response, next: NextFunction) {
-  const now = Date.now();
-  const key = clientKey(req);
-  const current = hits.get(key);
-  if (!current || current.resetAt <= now) {
-    hits.set(key, { count: 1, resetAt: now + WINDOW_MS });
-  } else if (current.count >= MAX_REQUESTS_PER_WINDOW) {
-    res.setHeader(
-      "Retry-After",
-      String(Math.ceil((current.resetAt - now) / 1000))
-    );
-    return res
-      .status(429)
-      .json({ error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요." });
-  } else {
-    current.count += 1;
-  }
-  if (hits.size > 10000) {
-    for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
+function checkOrigin(req: Request, res: Response, next: NextFunction) {
+  const origin = req.headers.origin;
+  if (process.env.NODE_ENV === "production" && (!origin || !allowedOriginsAll.includes(origin))) {
+    return res.status(403).json({ error: "허용되지 않은 요청이에요." });
   }
   next();
+}
+
+function clientKey(req: Request): string {
+  if (process.env.VERCEL) {
+    const header = req.headers["x-vercel-forwarded-for"];
+    const ip = (Array.isArray(header) ? header[0] : header)?.split(",")[0].trim();
+    if (ip) return ip;
+  }
+  return req.socket.remoteAddress || "unknown";
+}
+
+const hits = new Map<string, { count: number; resetAt: number }>();
+let nextCleanup = 0;
+
+function incrementLocal(key: string, ttl: number): number {
+  const now = Date.now();
+  if (now >= nextCleanup) {
+    for (const [id, hit] of hits) if (hit.resetAt <= now) hits.delete(id);
+    nextCleanup = now + 60_000;
+  }
+  const hit = hits.get(key);
+  if (hit && hit.resetAt > now) return ++hit.count;
+  hits.set(key, { count: 1, resetAt: now + ttl * 1000 });
+  return 1;
+}
+
+async function increment(key: string, ttl: number): Promise<number> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return incrementLocal(key, ttl);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const response = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify([["INCR", key], ["EXPIRE", key, ttl, "NX"]]),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("Upstash request failed");
+    const [count, expiry] = await response.json();
+    if (!Number.isSafeInteger(count?.result) || count.result < 1 ||
+        ![0, 1].includes(expiry?.result) || count.error || expiry.error) {
+      throw new Error("Invalid Upstash response");
+    }
+    return count.result;
+  } catch {
+    return incrementLocal(key, ttl);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// AI를 실제로 부를 요청만 센다. 빈 본문과 안전 응답은 한도를 쓰지 않는다.
+async function rateLimit(req: Request, res: Response): Promise<boolean> {
+  const now = new Date();
+  const seconds = Math.floor(now.getTime() / 1000);
+  const date = now.toISOString().slice(0, 10);
+  const ip = clientKey(req);
+  const hourTTL = HOUR - (seconds % HOUR);
+  const dayTTL = DAY - (seconds % DAY);
+  const limits = [
+    { key: `mj:ai:hour:${Math.floor(seconds / HOUR)}:${ip}`, ttl: hourTTL, max: 20 },
+    { key: `mj:ai:day:${date}:${ip}`, ttl: dayTTL, max: 60 },
+    { key: `mj:ai:global:${date}`, ttl: dayTTL, max: DAILY_LIMIT, global: true },
+  ];
+
+  for (const limit of limits) {
+    if (await increment(limit.key, limit.ttl) > limit.max) {
+      res.setHeader("Retry-After", String(limit.ttl));
+      res.status(429).json({
+        error: limit.global
+          ? "오늘 AI 사용량이 많아 잠시 쉬고 있어요. 내일 다시 시도해 주세요."
+          : "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+      });
+      return false;
+    }
+  }
+  return true;
 }
 
 function readEntry(req: Request, res: Response): string | null {
@@ -86,23 +141,20 @@ function hasRisk(text: string): boolean {
   return RISK_PATTERNS.some((p) => p.test(text));
 }
 
-router.post("/analyze", rateLimit, async (req: Request, res: Response) => {
+router.post("/analyze", checkOrigin, async (req: Request, res: Response) => {
   const entry = readEntry(req, res);
   if (entry === null) return;
+  if (!(await rateLimit(req, res))) return;
   const useAITitle = req.body?.useAITitle !== false;
   try {
-    const [title, emotion] = await Promise.all([
-      useAITitle ? summarizeTitle(entry) : Promise.resolve(undefined),
-      convertEmotionToEmoji(entry),
-    ]);
-    res.json({ title, emotion });
+    res.json(await analyzeEntry(entry, useAITitle));
   } catch (error) {
     console.error("AI analyze failed:", error);
     res.status(502).json({ error: "AI 분석에 실패했어요." });
   }
 });
 
-router.post("/feedback", rateLimit, async (req: Request, res: Response) => {
+router.post("/feedback", checkOrigin, async (req: Request, res: Response) => {
   const entry = readEntry(req, res);
   if (entry === null) return;
   const emotion =
@@ -110,6 +162,7 @@ router.post("/feedback", rateLimit, async (req: Request, res: Response) => {
   if (hasRisk(entry)) {
     return res.json({ feedback: SAFETY_MESSAGE, safety: true });
   }
+  if (!(await rateLimit(req, res))) return;
   try {
     const feedback = await generateAIFeedback(entry, emotion);
     res.json({ feedback, safety: false });

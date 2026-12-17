@@ -3,3 +3,4 @@
 - 2026-12-17 리뉴얼 4단계 완료, 스크린샷 20장 저장(screens/), redesign 브랜치 푸시
 - 2026-12-17 redesign을 master에 병합(2ae59da). 토스 모드 이식(55ec522), 한글 타이포그래피 개편(6a3d46c). 근거 apps-in-toss-port.md, typography.md
 - 2026-12-17 운영 서버 점검: DB 클러스터 없음, OpenAI 결제 비활성. 서버 종료 버그 수정(c0b5927)
+- 2026-12-17 무인증 AI 경로 비용 방어(Origin 검사, Vercel IP 헤더, 전역 하루 상한, CORS 와일드카드 삭제), 모델 gpt-6-luna와 JSON 한 번 호출로 변경. 근거 apps-in-toss-port.md
