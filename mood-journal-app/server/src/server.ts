@@ -31,9 +31,9 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 // MongoDB 연결 문자열 확인
+// DB가 없어도 /api/ai 경로는 동작해야 하므로 종료하지 않는다.
 if (!process.env.MONGODB_URI) {
-  console.error("MONGODB_URI 환경 변수가 설정되지 않았습니다.");
-  process.exit(1);
+  console.error("MONGODB_URI 환경 변수가 설정되지 않았습니다. DB 경로는 실패합니다.");
 }
 
 const app = express();
@@ -142,13 +142,16 @@ app.options("*", cors(corsOptions));
 app.use(express.json());
 
 // MongoDB 연결
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => console.log("MongoDB connected successfully"))
-  .catch((err) => {
-    console.error("MongoDB connection error:", err);
-    process.exit(1);
-  });
+// 연결 실패 시 DB 경로만 즉시 오류를 내고, DB가 필요 없는 경로(/api/ai, /api/health)는 계속 동작한다.
+mongoose.set("bufferCommands", false);
+if (process.env.MONGODB_URI) {
+  mongoose
+    .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+    .then(() => console.log("MongoDB connected successfully"))
+    .catch((err) => {
+      console.error("MongoDB connection error:", err);
+    });
+}
 
 // Swagger UI 마운트
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(specs));
