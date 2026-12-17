@@ -2,3 +2,4 @@
 - 2026-12-17 리뉴얼 방향 결정(redesign.md), redesign 브랜치 생성, 기준 빌드 성공
 - 2026-12-17 리뉴얼 4단계 완료, 스크린샷 20장 저장(screens/), redesign 브랜치 푸시
 - 2026-12-17 redesign을 master에 병합(2ae59da). 토스 모드 이식(55ec522), 한글 타이포그래피 개편(6a3d46c). 근거 apps-in-toss-port.md, typography.md
+- 2026-12-17 운영 서버 점검: DB 클러스터 없음, OpenAI 결제 비활성. 서버 종료 버그 수정(c0b5927)
