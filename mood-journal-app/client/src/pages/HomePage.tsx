@@ -1,9 +1,10 @@
+import { IS_TOSS } from "../config/target";
 import { formatMonthDay, parseDiaryDate } from "../utils/date";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsDesktop } from "../hooks/useResponsive";
 import { useAuth } from "../contexts/AuthContext";
-import { diaryApi } from "../utils/api";
+import { diaryRepo } from "../utils/diaryRepo";
 import type { DiaryEntry } from "../types/diary";
 import EmotionSelector from "../components/EmotionSelector";
 import HomeMobile from "./HomeMobile";
@@ -46,7 +47,7 @@ export default function HomePage() {
       return;
     }
     let mounted = true;
-    Promise.all([diaryApi.getList(), diaryApi.getEmotionStats()])
+    Promise.all([diaryRepo.getList(), diaryRepo.getEmotionStats()])
       .then(([list, stats]) => {
         if (!mounted) return;
         const entries = [...list].sort((a, b) => safeTime(b.date) - safeTime(a.date));
@@ -73,6 +74,7 @@ export default function HomePage() {
 
   return (
     <div className="animate-in mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
+      {IS_TOSS && <Link className="flex min-h-11 items-center justify-end text-primary" to="/settings">설정 및 일기 백업</Link>}
       <section className="relative isolate overflow-hidden rounded-card bg-surface px-6 py-8 shadow-soft sm:p-10">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-80 blur-3xl">
           <div className="absolute -left-12 -top-24 h-72 w-1/2 rounded-full bg-mood-happy" />
@@ -103,12 +105,12 @@ export default function HomePage() {
                   <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
                     <EmotionSelector emotion={entry.emotion}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{entry.title || "제목 없음"}</span>
+                        <span className="block truncate font-medium">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
                         <span className="text-sm text-sub">
                           {formatMonthDay(entry.date)}
                         </span>
                       </span>
-                      {entry.emotion && badge}
+                      {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
                     </EmotionSelector>
                   </Link>
                 </li>
@@ -120,7 +122,7 @@ export default function HomePage() {
           <section className={card}>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold">이번 주 감정</h2>
-              {badge}
+              {!IS_TOSS && badge}
             </div>
             <ol className="mt-4 grid grid-cols-7 gap-1">
               {weekdays.map((label, index) => {
@@ -135,6 +137,7 @@ export default function HomePage() {
                         <span className="sr-only">기록 없음</span>
                       </span>
                     )}
+                    {IS_TOSS && entry?.aiEmotion && badge}
                   </li>
                 );
               })}

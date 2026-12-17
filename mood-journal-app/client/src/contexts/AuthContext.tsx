@@ -1,3 +1,4 @@
+import { IS_TOSS } from "../config/target";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User, AuthState, LoginCredentials } from "../types/auth";
 import { authApi } from "../utils/api";
@@ -22,7 +23,15 @@ const useAuth = () => {
 
 export { useAuth };
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
+const localAuth: AuthContextType = {
+  authState: { user: { id: "local", name: "나" }, token: null, isAuthenticated: true, isLoading: false },
+  login: async () => true,
+  logout: async () => {},
+  checkAuth: async () => {},
+  updateUser: () => {},
+};
+
+const WebAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [authState, setAuthState] = useState<AuthState>({
@@ -171,3 +180,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+export const AuthProvider = IS_TOSS
+  ? ({ children }: React.PropsWithChildren) => (
+      <AuthContext.Provider value={localAuth}>{children}</AuthContext.Provider>
+    )
+  : WebAuthProvider;

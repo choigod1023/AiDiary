@@ -4,6 +4,9 @@ export interface DiaryEntry {
   date: string;
   emotion: string;
   entry: string;
+  aiTitle?: boolean;
+  aiEmotion?: boolean;
+  safety?: boolean;
   aiFeedback?: string;
   visibility?: "private" | "shared";
   shareToken?: string;

@@ -5,9 +5,9 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import App from "./App.tsx";
 import "./index.css";
-import { AuthProvider } from "./contexts/AuthContext";
+import { IS_TOSS } from "./config/target";
 
-const theme = localStorage.getItem("theme") ?? "light";
+const theme = IS_TOSS ? "light" : localStorage.getItem("theme") ?? "light";
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
 function applyTheme() {
@@ -153,7 +153,7 @@ const ServiceWorkerManager = {
 };
 
 // 서비스 워커 등록 (안전한 버전)
-if ("serviceWorker" in navigator) {
+if (!IS_TOSS && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/sw.js")
@@ -185,7 +185,7 @@ if ("serviceWorker" in navigator) {
 }
 
 // 개발자 도구에서 사용할 수 있는 전역 함수들
-(window as { swManager?: typeof ServiceWorkerManager }).swManager =
+if (!IS_TOSS) (window as { swManager?: typeof ServiceWorkerManager }).swManager =
   ServiceWorkerManager;
 
 // 개발자 도구에서 실행할 수 있는 명령어들:
@@ -196,14 +196,12 @@ if ("serviceWorker" in navigator) {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <GoogleOAuthProvider
-        clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID as string}
-      >
-        <AuthProvider>
+      {IS_TOSS ? <App /> : (
+        <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID as string}>
           <App />
           <UpdateNotification />
-        </AuthProvider>
-      </GoogleOAuthProvider>
+        </GoogleOAuthProvider>
+      )}
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   </React.StrictMode>

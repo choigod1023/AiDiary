@@ -1,22 +1,13 @@
+import type { DiaryEntry } from "../types/diary";
+import { IS_TOSS } from "../config/target";
 import EmotionSelector from "./EmotionSelector";
 import { dayKey, formatMonthDay, parseDiaryDate } from "../utils/date";
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { diaryApi } from "../utils/api";
+import { diaryRepo, canUseAI } from "../utils/diaryRepo";
 
 interface DiaryViewerProps {
-  entry: {
-    id: string | number;
-    title: string;
-    date: string;
-    emotion: string;
-    entry: string;
-    visibility: "private" | "shared";
-    shareToken?: string;
-    userId: string;
-    aiFeedback?: string;
-    authorName?: string;
-  };
+  entry: DiaryEntry & { visibility: "private" | "shared"; userId: string };
   aiLoading: boolean;
   onAIFeedbackRequest: () => void;
   isOwner?: boolean;
@@ -46,13 +37,13 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["comments", entryId, shareToken],
-    queryFn: () => diaryApi.getComments(entryId, shareToken!),
+    queryFn: () => diaryRepo.getComments(entryId, shareToken!),
     enabled: !!shareToken,
   });
 
   const mutation = useMutation({
     mutationFn: (newComment: { content: string; authorName?: string }) =>
-      diaryApi.addComment(entryId, shareToken!, newComment),
+      diaryRepo.addComment(entryId, shareToken!, newComment),
     onSuccess: () => {
       setText("");
       queryClient.invalidateQueries({
@@ -123,14 +114,19 @@ export default function DiaryViewer({
             <div className="[&>span]:max-w-none [&>span>span:first-child]:hidden [&>span>span:last-child]:text-6xl">
               <EmotionSelector emotion={entry.emotion} />
             </div>
-            {entry.emotion && badge}
+            {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
           </div>
-          <h1 className="mt-4 text-2xl font-semibold">{entry.title || "제목 없음"}</h1>
+          <h1 className="mt-4 text-2xl font-semibold">{entry.title || "제목 없음"} {entry.aiTitle && badge}</h1>
           <p className="mt-2 text-sm text-sub">{entry.authorName || entry.userId} · {timestamp(entry.date)}</p>
         </header>
         <p className="whitespace-pre-wrap p-5 leading-[1.8] sm:p-6">{entry.entry}</p>
       </article>
-      {(isOwner || entry.aiFeedback) && (
+      {entry.safety && entry.aiFeedback ? (
+        <section className={card + " border border-line"} role="status">
+          <h2 className="text-primary">도움이 필요하면</h2>
+          <p className="mt-4 whitespace-pre-wrap">{entry.aiFeedback}</p>
+        </section>
+      ) : ((isOwner && canUseAI()) || entry.aiFeedback) && (
         <section className={card}>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold">AI의 한마디</h2>
@@ -146,7 +142,7 @@ export default function DiaryViewer({
           </div>
         </section>
       )}
-      {entry.visibility === "shared" && (
+      {!IS_TOSS && entry.visibility === "shared" && (
         <ServerComments entryId={String(entry.id)} shareToken={entry.shareToken} />
       )}
     </>

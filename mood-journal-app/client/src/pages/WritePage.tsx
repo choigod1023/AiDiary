@@ -1,13 +1,17 @@
+import { IS_TOSS } from "../config/target";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
-import { diaryApi } from "../utils/api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import AIConsent from "../components/AIConsent";
+import { diaryRepo, consentKey } from "../utils/diaryRepo";
 import { getUserDisplayName } from "../utils/userUtils";
 import DiaryEditor from "../components/DiaryEditor";
 import { useAuth } from "../contexts/AuthContext";
 import LoadingSpinner from "../components/LoadingSpinner";
 
 const WritePage: React.FC = () => {
+  const client = useQueryClient();
+  const [ask, setAsk] = useState(() => IS_TOSS && localStorage.getItem(consentKey) === null);
   const [editData, setEditData] = useState<{
     title: string;
     entry: string;
@@ -60,8 +64,10 @@ const WritePage: React.FC = () => {
       title?: string;
       useAITitle?: boolean;
       authorName?: string;
-    }) => diaryApi.create(payload),
+    }) => diaryRepo.create(payload),
     onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["diary-list"] });
+      client.invalidateQueries({ queryKey: ["emotion-stats"] });
       setEditData({
         title: "",
         entry: "",
@@ -111,7 +117,7 @@ const WritePage: React.FC = () => {
       authorName: getUserDisplayName(authState),
     };
 
-    if (!editData.useAITitle) {
+    if (IS_TOSS || !editData.useAITitle) {
       payload.title = editData.title;
     }
 
@@ -121,6 +127,7 @@ const WritePage: React.FC = () => {
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 sm:pt-8 md:pb-28">
       <h1 className="sr-only">일기 작성</h1>
+      {ask && <AIConsent onChange={() => setAsk(false)} />}
       <DiaryEditor
         entry={{
           id: "new",

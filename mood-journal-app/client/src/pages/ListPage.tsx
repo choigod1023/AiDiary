@@ -1,11 +1,13 @@
+import { IS_TOSS } from "../config/target";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { diaryApi } from "../utils/api";
+import { diaryRepo } from "../utils/diaryRepo";
 import { dayKey, formatMonthDay, parseDiaryDate } from "../utils/date";
 import EmotionSelector from "../components/EmotionSelector";
 import { useAuth } from "../contexts/AuthContext";
 
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
 const card = "rounded-card bg-surface p-5 shadow-soft sm:p-6";
 
 export default function ListPage() {
@@ -13,7 +15,7 @@ export default function ListPage() {
   const [filter, setFilter] = useState("");
   const { data: entries = [], isLoading, error } = useQuery({
     queryKey: ["diary-list"],
-    queryFn: diaryApi.getList,
+    queryFn: diaryRepo.getList,
     staleTime: 2 * 60 * 1000,
     enabled: authState.isAuthenticated && !authState.isLoading,
   });
@@ -73,11 +75,11 @@ export default function ListPage() {
                     <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
                       <EmotionSelector emotion={entry.emotion}>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{entry.title || "제목 없음"}</span>
+                          <span className="block truncate font-medium">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
                           <span className="block truncate text-sm text-sub">{entry.entry?.trim().split(/\r?\n/, 1)[0]}</span>
                           {date && <span className="text-sm text-sub">{formatMonthDay(date)}</span>}
                         </span>
-                        {entry.emotion && <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>}
+                        {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
                       </EmotionSelector>
                     </Link>
                   </li>

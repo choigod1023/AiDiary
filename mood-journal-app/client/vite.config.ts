@@ -1,11 +1,11 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa"; // 쿠키 기반이므로 PWA 재활성화
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    VitePWA({
+    loadEnv(mode, ".").VITE_APP_TARGET !== "toss" && VitePWA({
       registerType: "prompt",
       manifest: {
         name: "Mood Journal",
@@ -89,4 +89,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -8,7 +8,7 @@ export interface User {
 }
 
 export interface AuthState {
-  user: User | null;
+  user: User | { id: "local"; name: "나" } | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;

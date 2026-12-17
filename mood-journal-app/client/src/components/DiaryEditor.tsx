@@ -1,19 +1,11 @@
+import { IS_TOSS } from "../config/target";
+import type { DiaryEntry } from "../types/diary";
+import { canUseAI } from "../utils/diaryRepo";
 import React from "react";
 import EmotionSelector from "./EmotionSelector";
 
 interface DiaryEditorProps {
-  entry: {
-    id: string | number;
-    title: string;
-    date: string;
-    emotion: string;
-    entry: string;
-    visibility: "private" | "shared";
-    shareToken?: string;
-    userId: string;
-    aiFeedback?: string;
-    authorName?: string;
-  };
+  entry: DiaryEntry & { visibility: "private" | "shared"; userId: string };
   editData: {
     title: string;
     entry: string;
@@ -50,11 +42,14 @@ const DiaryEditor: React.FC<DiaryEditorProps> = ({
           <span className="truncate">{entry.authorName || entry.userId}</span>
           {!isNew && entry.emotion && (
             <span className="flex items-center gap-2">
-              <span className="rounded-md bg-bg px-2 py-1 text-xs">AI</span>
+              {(!IS_TOSS || entry.aiEmotion) && <span className="rounded-md bg-bg px-2 py-1 text-xs">AI</span>}
               <span className="w-10"><EmotionSelector emotion={entry.emotion} /></span>
             </span>
           )}
         </div>
+        {entry.aiTitle && !editData.useAITitle && editData.title === entry.title && (
+          <span className="rounded-md bg-bg px-2 py-1 text-xs">AI</span>
+        )}
         <input
           aria-label="일기 제목"
           value={editData.useAITitle ? "" : editData.title}
@@ -75,23 +70,25 @@ const DiaryEditor: React.FC<DiaryEditorProps> = ({
           {Array.from(editData.entry).length.toLocaleString("ko-KR")}자
         </p>
         <div className="mt-4 space-y-2 border-t border-line pt-4">
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium">
-            AI가 제목 지어 주기
-            <input
-              type="checkbox"
-              role="switch"
-              className="peer sr-only"
-              checked={editData.useAITitle}
-              onChange={(e) => onEditDataChange({ ...editData, useAITitle: e.target.checked })}
-            />
-            <span aria-hidden="true" className="flex h-7 w-12 shrink-0 items-center rounded-full bg-sub p-1 peer-checked:justify-end peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2">
-              <span className="h-5 w-5 rounded-full bg-surface" />
-            </span>
-          </label>
-          <p className="text-sm text-sub">
-            {editData.useAITitle ? "저장하면 AI가 제목과 감정 이모지를 만들어요" : "저장하면 AI가 감정 이모지를 만들어요"}
-          </p>
-          <div className="flex items-center justify-between gap-3 pt-2">
+          {canUseAI() ? <>
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium">
+              AI가 제목 지어 주기
+              <input
+                type="checkbox"
+                role="switch"
+                className="peer sr-only"
+                checked={editData.useAITitle}
+                onChange={(e) => onEditDataChange({ ...editData, useAITitle: e.target.checked })}
+              />
+              <span aria-hidden="true" className="flex h-7 w-12 shrink-0 items-center rounded-full bg-sub p-1 peer-checked:justify-end peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2">
+                <span className="h-5 w-5 rounded-full bg-surface" />
+              </span>
+            </label>
+            <p className="text-sm text-sub">
+              {editData.useAITitle ? "저장하면 AI가 제목과 감정 이모지를 만들어요" : "저장하면 AI가 감정 이모지를 만들어요"}
+            </p>
+          </> : <p className="text-sub">AI 없이 기기에 저장해요. 설정에서 AI 사용에 동의할 수 있어요.</p>}
+          {!IS_TOSS && <div className="flex items-center justify-between gap-3 pt-2">
             <span className="font-medium">공개 범위</span>
             <button
               type="button"
@@ -102,12 +99,12 @@ const DiaryEditor: React.FC<DiaryEditorProps> = ({
             >
               {shared ? "공개" : "비공개"}
             </button>
-          </div>
+          </div>}
         </div>
       </div>
 
       <div className={isNew
-        ? "fixed inset-x-0 bottom-[var(--tab-space)] z-20 mx-auto w-full max-w-3xl px-4 sm:px-8 md:bottom-6"
+        ? "fixed inset-x-0 bottom-[var(--tab-space)] z-20 mx-auto w-full max-w-3xl px-4 sm:px-8" + (IS_TOSS ? "" : " md:bottom-6")
         : "mt-4 flex gap-3"}>
         {onCancel && (
           <button type="button" onClick={onCancel} className="pressable rounded-2xl bg-surface px-6 text-ink">

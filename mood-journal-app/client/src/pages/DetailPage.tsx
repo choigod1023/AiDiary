@@ -1,7 +1,8 @@
+import { IS_TOSS } from "../config/target";
 import React from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { diaryApi } from "../utils/api";
+import { diaryRepo } from "../utils/diaryRepo";
 import DiaryDetail from "../components/DiaryDetail";
 import { DiaryEntry } from "../types/diary";
 
@@ -11,7 +12,7 @@ const DetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { search } = useLocation();
   const queryClient = useQueryClient();
-  const token = new URLSearchParams(search).get("token");
+  const token = IS_TOSS ? null : new URLSearchParams(search).get("token");
   const isOwnerView = !token;
   // React Query를 사용한 일기 조회
   const {
@@ -20,17 +21,19 @@ const DetailPage: React.FC = () => {
     error,
   } = useQuery<DiaryEntry>({
     queryKey: ["diary", id, token],
-    queryFn: () => diaryApi.getById(id!, token || undefined),
+    queryFn: () => diaryRepo.getById(id!, token || undefined),
     enabled: !!id,
     staleTime: 5 * 60 * 1000, // 5분
   });
 
   // 일기 삭제 mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => diaryApi.delete(id),
+    mutationFn: (id: string) => diaryRepo.remove(id),
     onSuccess: () => {
+      if (IS_TOSS) queryClient.removeQueries({ queryKey: ["diary", id] });
       alert("일기를 삭제했어요.");
       queryClient.invalidateQueries({ queryKey: ["diary-list"] });
+      queryClient.invalidateQueries({ queryKey: ["emotion-stats"] });
       navigate("/list");
     },
     onError: (error: Error) => {
@@ -42,7 +45,7 @@ const DetailPage: React.FC = () => {
   // AI 피드백 요청 mutation
   const feedbackMutation = useMutation({
     mutationFn: (data: { id: string; entry: string; emotion: string }) =>
-      diaryApi.requestFeedback(data.id, {
+      diaryRepo.requestFeedback(data.id, {
         entry: data.entry,
         emotion: data.emotion,
       }),
@@ -50,7 +53,7 @@ const DetailPage: React.FC = () => {
       // 캐시 업데이트
       queryClient.setQueryData(["diary", id, token], (old: DiaryEntry | undefined) => {
         if (old) {
-          return { ...old, aiFeedback: data.feedback };
+          return { ...old, aiFeedback: data.feedback, safety: data.safety };
         }
         return old;
       });
@@ -70,7 +73,7 @@ const DetailPage: React.FC = () => {
       useAITitle?: boolean;
       visibility?: "private" | "shared";
     }) =>
-      diaryApi.update(p.id, {
+      diaryRepo.update(p.id, {
         title: p.title,
         entry: p.entry,
         useAITitle: p.useAITitle,
@@ -80,6 +83,7 @@ const DetailPage: React.FC = () => {
       alert("일기를 수정했어요.");
       queryClient.invalidateQueries({ queryKey: ["diary", id] });
       queryClient.invalidateQueries({ queryKey: ["diary-list"] });
+      queryClient.invalidateQueries({ queryKey: ["emotion-stats"] });
       navigate(`/detail/${id}`);
     },
     onError: () => alert("수정 내용을 저장하지 못했어요."),
@@ -141,7 +145,7 @@ const DetailPage: React.FC = () => {
       isSaving={updateMutation.isPending}
       onEdit={(edited) => updateMutation.mutate({
         id: String(entry.id),
-        title: edited.useAITitle ? undefined : edited.title,
+        title: !IS_TOSS && edited.useAITitle ? undefined : edited.title,
         entry: edited.entry,
         useAITitle: edited.useAITitle,
         visibility: edited.visibility,

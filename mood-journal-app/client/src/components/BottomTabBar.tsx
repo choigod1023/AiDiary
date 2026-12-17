@@ -1,3 +1,4 @@
+import { IS_TOSS } from "../config/target";
 import { NavLink, useMatch } from "react-router-dom";
 
 const tabs = [
@@ -13,7 +14,7 @@ export default function BottomTabBar() {
   return (
     <nav
       aria-label="주요 메뉴"
-      className="animate-in fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto grid max-w-md grid-cols-4 rounded-card border border-line bg-surface p-1 shadow-soft md:hidden"
+      className={`animate-in fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-30 mx-auto grid max-w-md grid-cols-4 rounded-card border border-line bg-surface p-1 shadow-soft ${IS_TOSS ? "" : "md:hidden"}`}
     >
       {tabs.map(({ to, label, path }) => (
         <NavLink

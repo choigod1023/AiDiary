@@ -1,3 +1,4 @@
+import { IS_TOSS } from "../config/target";
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -7,6 +8,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const { authState } = useAuth();
   const location = useLocation();
+  if (IS_TOSS) return <>{children}</>;
   const search = new URLSearchParams(location.search);
   const token = search.get("token");
   const isDetailShare = location.pathname.startsWith("/detail/");

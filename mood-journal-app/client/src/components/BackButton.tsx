@@ -1,3 +1,4 @@
+import { IS_TOSS } from "../config/target";
 import React from "react";
 
 interface BackButtonProps {
@@ -15,6 +16,7 @@ const BackButton: React.FC<BackButtonProps> = ({
   children = "뒤로 가기",
   variant = "default",
 }) => {
+  if (IS_TOSS) return null;
   const baseClasses = "px-4 py-2 rounded-lg transition-colors";
 
   const variantClasses = {

@@ -21,6 +21,7 @@ import authRoutes from "../src/authRoutes";
 import commentRoutes from "./routes/commentRoutes";
 import emotionRoutes from "./routes/emotionRoutes";
 import aiFeedbackRoutes from "./routes/aiFeedbackRoutes";
+import aiPublicRoutes from "./routes/aiPublicRoutes";
 import shareRoutes from "./routes/shareRoutes";
 
 // 개발 환경에서만 dotenv를 사용
@@ -50,6 +51,9 @@ const defaultAllowedOrigins = [
   "http://localhost:5173",
   "http://localhost:3000",
   "http://localhost:5000",
+  // 앱인토스 미니앱 (appName: moodjournal)
+  "https://moodjournal.apps.tossmini.com",
+  "https://moodjournal.private-apps.tossmini.com",
 ];
 const extraOrigins = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
@@ -156,6 +160,7 @@ app.use("/api/diary", commentRoutes);
 app.use("/api/diary", aiFeedbackRoutes);
 app.use("/api/emotions", emotionRoutes);
 app.use("/api/share", shareRoutes);
+app.use("/api/ai", aiPublicRoutes);
 
 // 공개 일기 엔드포인트는 제거되었습니다. 인증된 라우터만 사용합니다.
 

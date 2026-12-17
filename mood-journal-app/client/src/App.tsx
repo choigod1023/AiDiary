@@ -1,3 +1,5 @@
+import { IS_TOSS } from "./config/target";
+import SettingsPage from "./pages/SettingsPage";
 import React from "react";
 import { BrowserRouter as Router, Route, Routes, useMatch } from "react-router-dom";
 import HomePage from "./pages/HomePage";
@@ -27,12 +29,16 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="flex min-h-screen-mobile w-full flex-col bg-bg text-ink">
-      <Header />
-      <main className={`flex flex-1 flex-col items-center justify-center sm:px-mobile ${isLogin ? "" : "pb-[var(--tab-space)] md:pb-0"}`}>
+      {!IS_TOSS && <Header />}
+      <main className={`flex flex-1 flex-col items-center justify-center sm:px-mobile ${isLogin ? "" : IS_TOSS ? "pb-[var(--tab-space)]" : "pb-[var(--tab-space)] md:pb-0"}`}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/login/callback" element={<LoginCallback />} />
+          {IS_TOSS ? <Route path="/settings" element={<SettingsPage />} /> : (
+            <>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/login/callback" element={<LoginCallback />} />
+            </>
+          )}
           <Route
             path="/write"
             element={
