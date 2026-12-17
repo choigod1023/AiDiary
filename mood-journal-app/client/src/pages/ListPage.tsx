@@ -1,120 +1,92 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { match, P } from "ts-pattern";
 import { diaryApi } from "../utils/api";
-import LoadingSpinner from "../components/LoadingSpinner";
-import { DiaryEntry } from "../types/diary";
+import { dayKey, formatMonthDay, parseDiaryDate } from "../utils/date";
+import EmotionSelector from "../components/EmotionSelector";
 import { useAuth } from "../contexts/AuthContext";
 
-const ListPage: React.FC = () => {
-  const navigate = useNavigate();
+const card = "rounded-card bg-surface p-5 shadow-soft sm:p-6";
+
+export default function ListPage() {
   const { authState } = useAuth();
-
-  const PageHeader: React.FC<{ title: string }> = ({ title }) => (
-    <div className="grid grid-cols-3 items-center mb-6 min-w-0">
-      <div className="justify-self-end"></div>
-      <h1 className="justify-self-center text-2xl font-bold text-center truncate whitespace-nowrap md:text-4xl">
-        {title}
-      </h1>
-      <div className="justify-self-end"></div>
-    </div>
-  );
-
-  // React Query를 사용한 일기 목록 조회 (인증된 경우에만)
-  const {
-    data: entries = [],
-    isLoading,
-    error,
-  } = useQuery<DiaryEntry[]>({
+  const [filter, setFilter] = useState("");
+  const { data: entries = [], isLoading, error } = useQuery({
     queryKey: ["diary-list"],
     queryFn: diaryApi.getList,
-    staleTime: 2 * 60 * 1000, // 2분
-    enabled: authState.isAuthenticated && !authState.isLoading, // 인증된 경우에만 실행
+    staleTime: 2 * 60 * 1000,
+    enabled: authState.isAuthenticated && !authState.isLoading,
   });
 
-  // 인증 로딩 중이거나 인증되지 않은 경우
-  if (authState.isLoading) {
-    return (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="p-6 mx-auto w-full max-w-4xl text-gray-900 bg-white rounded-lg shadow-lg dark:bg-gray-800 dark:text-white">
-          <PageHeader title="일기 목록" />
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner size="lg" text="인증 상태를 확인하는 중..." />
-          </div>
-        </div>
-      </div>
-    );
+  if (!authState.isLoading && !authState.isAuthenticated) {
+    return <Navigate to="/login?from=/list" />;
   }
 
-  // 인증되지 않은 경우 로그인 페이지로 리다이렉트
-  if (!authState.isAuthenticated) {
-    navigate("/login?from=/list");
-    return null;
+  const emotions = [...new Set(entries.map((entry) => entry.emotion?.trim()).filter(Boolean))];
+  const selected = emotions.includes(filter) ? filter : "";
+  const rows = entries
+    .filter((entry) => !selected || entry.emotion?.trim() === selected)
+    .map((entry) => ({ entry, date: parseDiaryDate(entry.date) }))
+    .sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity));
+  const months = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = row.date ? dayKey(row.date).slice(0, 7) : "";
+    if (!months.has(key)) months.set(key, []);
+    months.get(key)!.push(row);
   }
+  const year = dayKey(new Date()).slice(0, 4);
 
-  // ts-pattern을 사용한 상태별 렌더링
-  return match({ isLoading, error, entries })
-    .with({ isLoading: true }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="p-6 mx-auto w-full max-w-4xl text-gray-900 bg-white rounded-lg shadow-lg dark:bg-gray-800 dark:text-white">
-          <PageHeader title="일기 목록" />
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner size="lg" text="일기 목록을 불러오는 중..." />
-          </div>
+  return (
+    <div className="animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
+      <h1 className="text-2xl font-semibold">일기 목록</h1>
+      {authState.isLoading || isLoading ? (
+        <p role="status" className={card}>일기를 불러오고 있어요.</p>
+      ) : error ? (
+        <p role="alert" className={card}>일기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+      ) : !entries.length ? (
+        <div className={card}>
+          <p>아직 쓴 일기가 없어요.</p>
+          <Link className="mt-2 inline-block font-medium text-primary hover:underline" to="/write">첫 일기 쓰기</Link>
         </div>
-      </div>
-    ))
-    .with({ error: P.not(null) }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="p-6 mx-auto w-full max-w-4xl text-gray-900 bg-white rounded-lg shadow-lg dark:bg-gray-800 dark:text-white">
-          <div className="grid grid-cols-3 items-center mb-6 min-w-0">
-            <h1 className="justify-self-center text-2xl font-bold text-center truncate whitespace-nowrap md:text-4xl">
-              일기 목록
-            </h1>
-            <div className="justify-self-end"></div>
-          </div>
-          <div className="p-4 bg-red-100 rounded-lg border border-red-200 dark:bg-red-900 dark:border-red-800">
-            <p className="text-red-800 dark:text-red-200">
-              일기 목록을 불러오는데 실패했습니다. 다시 시도해주세요.
-            </p>
-          </div>
-        </div>
-      </div>
-    ))
-    .with({ entries: [] }, () => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="p-6 mx-auto w-full max-w-4xl text-gray-900 bg-white rounded-lg shadow-lg dark:bg-gray-800 dark:text-white">
-          <PageHeader title="일기 목록" />
-          <div className="py-16 text-center text-stone-600 dark:text-stone-400">
-            <p className="text-lg">아직 작성된 일기가 없습니다.</p>
-            <p className="mt-2">첫 번째 일기를 작성해보세요!</p>
-          </div>
-        </div>
-      </div>
-    ))
-    .otherwise(({ entries }) => (
-      <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
-        <div className="p-6 mx-auto w-full max-w-4xl text-gray-900 bg-white rounded-lg shadow-lg dark:bg-gray-800 dark:text-white">
-          <PageHeader title="일기 목록" />
-          <ul className="space-y-4">
-            {entries.map((entry) => (
-              <li
-                key={entry.id}
-                className="p-4 text-center bg-amber-200 rounded-lg border border-amber-800 transition-colors hover:bg-amber-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:border-gray-600"
+      ) : (
+        <>
+          <div role="group" aria-label="감정 필터" className="flex gap-2 overflow-x-auto p-1">
+            {["", ...emotions].map((emotion) => (
+              <button
+                key={emotion}
+                aria-pressed={selected === emotion}
+                onClick={() => setFilter(emotion)}
+                className="pressable grid h-11 min-w-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-sm font-medium aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-primary"
               >
-                <Link
-                  to={`/detail/${entry.id}`}
-                  className="block text-center text-black dark:text-white"
-                >
-                  <strong>{entry.date}</strong>: {entry.emotion} - {entry.title}
-                </Link>
-              </li>
+                {emotion ? <EmotionSelector emotion={emotion} /> : <span className="px-4">전체</span>}
+              </button>
             ))}
-          </ul>
-        </div>
-      </div>
-    ));
-};
-
-export default ListPage;
+          </div>
+          {Array.from(months, ([key, group]) => (
+            <section key={key} className={card}>
+              <h2 className="mb-4 text-lg font-semibold">
+                {key ? `${key.startsWith(year) ? "" : key.slice(0, 4) + "년 "}${Number(key.slice(5))}월` : "날짜 미상"}
+              </h2>
+              <ul className="space-y-3">
+                {group.map(({ entry, date }) => (
+                  <li key={entry.id}>
+                    <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
+                      <EmotionSelector emotion={entry.emotion}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{entry.title || "제목 없음"}</span>
+                          <span className="block truncate text-sm text-sub">{entry.entry?.trim().split(/\r?\n/, 1)[0]}</span>
+                          {date && <span className="text-sm text-sub">{formatMonthDay(date)}</span>}
+                        </span>
+                        {entry.emotion && <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>}
+                      </EmotionSelector>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

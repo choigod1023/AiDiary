@@ -1,3 +1,4 @@
+import { formatMonthDay, parseDiaryDate } from "../utils/date";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsDesktop } from "../hooks/useResponsive";
@@ -12,13 +13,8 @@ const weekdays = ["월", "화", "수", "목", "금", "토", "일"];
 const dayMs = 86400000;
 const seoulOffset = 9 * 3600000;
 const dayNumber = (time: number) => Math.floor((time + seoulOffset) / dayMs);
-const dateLabel = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", month: "long", day: "numeric",
-});
-
-function safeTime(iso: string) {
-  const time = Date.parse(iso);
-  return Number.isNaN(time) ? Date.parse(iso.replace(/-/g, "/")) : time;
+function safeTime(value: string) {
+  return parseDiaryDate(value)?.getTime() ?? -Infinity;
 }
 
 function greeting(hour: number) {
@@ -109,7 +105,7 @@ export default function HomePage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{entry.title || "제목 없음"}</span>
                         <span className="text-sm text-sub">
-                          {Number.isFinite(safeTime(entry.date)) ? dateLabel.format(safeTime(entry.date)) : entry.date}
+                          {formatMonthDay(entry.date)}
                         </span>
                       </span>
                       {entry.emotion && badge}

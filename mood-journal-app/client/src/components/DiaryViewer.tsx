@@ -1,3 +1,5 @@
+import EmotionSelector from "./EmotionSelector";
+import { dayKey, formatMonthDay, parseDiaryDate } from "../utils/date";
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { diaryApi } from "../utils/api";
@@ -15,140 +17,25 @@ interface DiaryViewerProps {
     aiFeedback?: string;
     authorName?: string;
   };
-  showAIFeedback: boolean;
-  aiFeedback: string;
   aiLoading: boolean;
   onAIFeedbackRequest: () => void;
   isOwner?: boolean;
 }
 
-// 제목 컴포넌트
-const DiaryTitle: React.FC<{ title: string }> = ({ title }) => (
-  <div className="mb-3 sm:mb-4 md:mb-6">
-    <h1 className="text-lg font-semibold leading-tight text-amber-900 sm:text-xl md:text-2xl lg:text-3xl dark:text-stone-100">
-      {title}
-    </h1>
-  </div>
-);
+const card = "rounded-card bg-surface p-5 shadow-soft sm:p-6";
+const input = "min-h-11 min-w-0 rounded-xl border border-line bg-bg px-3 text-ink placeholder:text-sub focus:ring-2 focus:ring-primary";
+const button = "pressable min-h-11 shrink-0 rounded-xl bg-primary px-4 font-medium text-surface hover:opacity-90 disabled:opacity-50";
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
 
-// 작성자 정보 컴포넌트
-const AuthorInfo: React.FC<{ authorName?: string; userId: string }> = ({
-  authorName,
-  userId,
-}) => (
-  <div className="mb-2.5 sm:mb-3 md:mb-4">
-    <div className="text-xs text-amber-700 sm:text-sm md:text-base dark:text-stone-300">
-      {authorName || userId}
-    </div>
-  </div>
-);
+function timestamp(value: string) {
+  const date = parseDiaryDate(value);
+  if (!date) return "날짜 미상";
+  const time = date.toLocaleTimeString("ko-KR", {
+    timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  });
+  return `${dayKey(date).slice(0, 4)}년 ${formatMonthDay(date)} · ${time}`;
+}
 
-// 날짜 및 감정 컴포넌트
-const DateAndEmotion: React.FC<{ date: string; emotion: string }> = ({
-  date,
-  emotion,
-}) => (
-  <div className="flex justify-between items-center mb-3 sm:mb-4 md:mb-6">
-    <div className="text-sm text-amber-800 sm:text-base md:text-lg dark:text-stone-200">
-      {date}
-    </div>
-    <div className="text-lg text-amber-700 sm:text-xl md:text-2xl dark:text-stone-300">
-      {emotion}
-    </div>
-  </div>
-);
-
-// 일기 내용 컴포넌트
-const DiaryContent: React.FC<{ content: string }> = ({ content }) => (
-  <div className="mb-4 sm:mb-6">
-    <div className="p-4 bg-white rounded-xl border-2 border-amber-700 shadow-sm sm:p-6 dark:bg-gray-700 dark:border-gray-600">
-      <p className="text-sm leading-relaxed whitespace-pre-wrap sm:text-base text-stone-800 dark:text-stone-200">
-        {content}
-      </p>
-    </div>
-  </div>
-);
-
-// AI 피드백 컴포넌트
-const AIFeedback: React.FC<{
-  showAIFeedback: boolean;
-  aiFeedback: string;
-  aiLoading: boolean;
-  onAIFeedbackRequest: () => void;
-  isOwner: boolean;
-  hasFeedback: boolean;
-}> = ({
-  showAIFeedback,
-  aiFeedback,
-  aiLoading,
-  onAIFeedbackRequest,
-  isOwner,
-  hasFeedback,
-}) => (
-  <div className="p-4 mb-4 bg-amber-100 rounded-2xl border-2 border-amber-700 shadow-sm sm:p-6 sm:mb-6 text-stone-900 dark:bg-stone-800 dark:border-stone-700 dark:text-stone-100">
-    <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:justify-between sm:items-center sm:gap-0">
-      <h3 className="text-base font-semibold text-amber-900 sm:text-lg dark:text-stone-100">
-        ☕ 한 잔의 위로
-      </h3>
-      {/* 데스크톱에서는 기존 버튼 표시 */}
-      <div className="hidden sm:block">
-        <button
-          onClick={onAIFeedbackRequest}
-          disabled={!isOwner || aiLoading || hasFeedback}
-          title={
-            !isOwner
-              ? "작성자만 사용할 수 있습니다"
-              : hasFeedback
-              ? "이미 말이 저장되었습니다"
-              : "한마디 듣기"
-          }
-          className={`px-3 py-2 text-base md:px-4 md:py-2.5 md:text-lg rounded-lg transition-colors border-2 ${
-            !isOwner || hasFeedback
-              ? "bg-stone-300 text-stone-800 border-stone-400 cursor-not-allowed dark:bg-stone-700 dark:text-stone-300 dark:border-stone-600"
-              : aiLoading
-              ? "bg-amber-400 text-stone-900 border-amber-500 cursor-wait dark:bg-yellow-500 dark:text-stone-900 dark:border-yellow-600"
-              : "bg-amber-700 text-amber-50 hover:bg-amber-800 border-amber-900 dark:bg-amber-600 dark:text-amber-50 dark:hover:bg-amber-500 dark:border-amber-600"
-          }`}
-        >
-          {!isOwner
-            ? "작성자 전용"
-            : hasFeedback
-            ? "저장됨"
-            : aiLoading
-            ? "듣는 중..."
-            : "한마디 듣기"}
-        </button>
-      </div>
-    </div>
-    {showAIFeedback && aiFeedback && (
-      <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 sm:p-4 dark:bg-stone-700 dark:border-stone-600">
-        <p className="text-sm text-amber-800 sm:text-base dark:text-stone-200">
-          {aiFeedback}
-        </p>
-      </div>
-    )}
-  </div>
-);
-
-// 댓글 컴포넌트
-const Comments: React.FC<{
-  entryId: string;
-  shareToken?: string;
-  visibility: string;
-}> = ({ entryId, shareToken, visibility }) => {
-  if (visibility !== "shared") return null;
-
-  return (
-    <div className="p-4 mb-4 bg-amber-50 rounded-xl border-2 border-amber-700 shadow-sm sm:p-6 sm:mb-6 dark:bg-stone-800 dark:border-stone-700">
-      <h3 className="mb-3 text-base font-semibold text-amber-900 sm:text-lg dark:text-stone-100">
-        댓글
-      </h3>
-      <ServerComments entryId={String(entryId)} shareToken={shareToken} />
-    </div>
-  );
-};
-
-// Server-backed SharedComments component
 const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
   entryId,
   shareToken,
@@ -157,7 +44,7 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
   const [text, setText] = React.useState("");
   const [authorName, setAuthorName] = React.useState("");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["comments", entryId, shareToken],
     queryFn: () => diaryApi.getComments(entryId, shareToken!),
     enabled: !!shareToken,
@@ -177,98 +64,91 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
   if (!shareToken) return null;
 
   return (
-    <div className="mx-auto space-y-3 max-w-xl">
-      <div className="flex flex-col gap-3 justify-center items-center sm:flex-row sm:space-x-2">
+    <section className={card}>
+      <h2 className="mb-4 text-lg font-semibold">댓글</h2>
+      <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => {
+        event.preventDefault();
+        if (!text.trim() || mutation.isPending) return;
+        mutation.mutate({ content: text.trim(), authorName: authorName.trim() || undefined });
+      }}>
         <input
+          aria-label="닉네임 (선택)"
+          placeholder="닉네임 (선택)"
+          className={`${input} sm:w-36`}
           value={authorName}
           onChange={(e) => setAuthorName(e.target.value)}
-          placeholder="닉네임 (선택)"
-          className="px-4 py-3 sm:px-3 sm:py-2 md:px-4 text-black md:py-2.5 w-full text-base sm:text-sm md:text-base bg-amber-50 rounded-lg border border-amber-200 sm:w-40 md:w-48 lg:w-56 sm:flex-none focus:outline-none focus:ring-2 focus:ring-amber-400 dark:bg-stone-700 dark:text-white dark:border-stone-600"
         />
         <input
+          aria-label="댓글"
+          placeholder="댓글을 남겨 주세요"
+          className={`${input} flex-1`}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="댓글을 입력하세요"
-          className="px-4 py-3 sm:px-3 sm:py-2 md:px-4 text-black md:py-2.5 text-base sm:text-sm md:text-base bg-amber-50 rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-400 dark:bg-stone-700 dark:text-white dark:border-stone-600 w-full min-w-0 sm:flex-1 md:flex-[2]"
           disabled={mutation.isPending}
         />
-        <button
-          onClick={() => {
-            if (!text.trim() || mutation.isPending) return;
-            mutation.mutate({
-              content: text.trim(),
-              authorName: authorName.trim() || undefined,
-            });
-          }}
-          className="px-6 py-3 sm:px-3 sm:py-2 md:px-4 md:py-2.5 text-base font-semibold sm:text-sm md:text-base text-white bg-amber-700 rounded-lg hover:bg-amber-800 disabled:opacity-50 active:scale-95 transition-transform whitespace-nowrap sm:self-stretch shrink-0"
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? "등록 중..." : "등록"}
+        <button className={button} disabled={!text.trim() || mutation.isPending}>
+          {mutation.isPending ? "등록하고 있어요" : "등록"}
         </button>
-      </div>
-      {isLoading ? (
-        <div className="text-sm text-gray-500 dark:text-gray-300">
-          불러오는 중...
-        </div>
+      </form>
+      {mutation.isError && <p role="alert" className="mt-3 text-sub">댓글을 등록하지 못했어요.</p>}
+      {isLoading || isError || !data?.comments.length ? (
+        <p role="status" className="mt-4 text-sm text-sub">
+          {isLoading ? "댓글을 불러오고 있어요." : isError ? "댓글을 불러오지 못했어요." : "첫 댓글을 남겨 보세요."}
+        </p>
       ) : (
-        <ul className="space-y-2">
-          {(!data || data.comments.length === 0) && (
-            <li className="text-sm text-gray-500 dark:text-gray-300">
-              첫 댓글을 남겨보세요
-            </li>
-          )}
-          {data?.comments.map((c) => (
-            <li
-              key={c.id}
-              className="p-2 bg-amber-50 rounded border border-amber-200 dark:bg-gray-800 dark:border-gray-700"
-            >
-              <div className="text-sm text-gray-700 dark:text-gray-200">
-                {c.authorName ? (
-                  <strong className="mr-2">{c.authorName}</strong>
-                ) : null}
-                {c.content}
-              </div>
-              <div className="text-xs text-gray-400">
-                {new Date(c.createdAt).toLocaleString()}
-              </div>
+        <ul className="mt-4 divide-y divide-line [overflow-wrap:anywhere]">
+          {data.comments.map((comment) => (
+            <li key={comment.id} className="py-3">
+              <p className="text-sm text-sub">{comment.authorName} {timestamp(comment.createdAt)}</p>
+              <p className="mt-1">{comment.content}</p>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 };
 
-// 메인 DiaryViewer 컴포넌트
-const DiaryViewer: React.FC<DiaryViewerProps> = ({
-  entry,
-  showAIFeedback,
-  aiFeedback,
-  aiLoading,
-  onAIFeedbackRequest,
-  isOwner = false,
-}) => {
+export default function DiaryViewer({
+  entry, aiLoading, onAIFeedbackRequest, isOwner,
+}: DiaryViewerProps) {
   return (
     <>
-      <DiaryTitle title={entry.title} />
-      <AuthorInfo authorName={entry.authorName} userId={entry.userId} />
-      <DateAndEmotion date={entry.date} emotion={entry.emotion} />
-      <DiaryContent content={entry.entry} />
-      <AIFeedback
-        showAIFeedback={showAIFeedback}
-        aiFeedback={aiFeedback}
-        aiLoading={aiLoading}
-        onAIFeedbackRequest={onAIFeedbackRequest}
-        isOwner={isOwner}
-        hasFeedback={Boolean(entry.aiFeedback)}
-      />
-      <Comments
-        entryId={String(entry.id)}
-        shareToken={entry.shareToken}
-        visibility={entry.visibility}
-      />
+      <article className="overflow-hidden rounded-card bg-surface shadow-soft [overflow-wrap:anywhere]">
+        <header className="relative isolate px-5 pt-8 text-center sm:px-6">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-16 -z-10 blur-3xl [&>span]:h-44 [&>span]:max-w-none [&>span]:text-transparent">
+            <EmotionSelector emotion={entry.emotion} />
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <div className="[&>span]:max-w-none [&>span>span:first-child]:hidden [&>span>span:last-child]:text-6xl">
+              <EmotionSelector emotion={entry.emotion} />
+            </div>
+            {entry.emotion && badge}
+          </div>
+          <h1 className="mt-4 text-2xl font-semibold">{entry.title || "제목 없음"}</h1>
+          <p className="mt-2 text-sm text-sub">{entry.authorName || entry.userId} · {timestamp(entry.date)}</p>
+        </header>
+        <p className="whitespace-pre-wrap p-5 leading-[1.8] sm:p-6">{entry.entry}</p>
+      </article>
+      {(isOwner || entry.aiFeedback) && (
+        <section className={card}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">AI의 한마디</h2>
+            {badge}
+            {isOwner && !entry.aiFeedback && (
+              <button className={`${button} ml-auto text-sm`} disabled={aiLoading} onClick={onAIFeedbackRequest}>
+                {aiLoading ? "생성하고 있어요" : "한마디 듣기"}
+              </button>
+            )}
+          </div>
+          <div aria-live="polite" className="whitespace-pre-wrap leading-[1.8] [overflow-wrap:anywhere]">
+            {entry.aiFeedback && <p className="mt-4">{entry.aiFeedback}</p>}
+          </div>
+        </section>
+      )}
+      {entry.visibility === "shared" && (
+        <ServerComments entryId={String(entry.id)} shareToken={entry.shareToken} />
+      )}
     </>
   );
-};
-
-export default DiaryViewer;
+}
