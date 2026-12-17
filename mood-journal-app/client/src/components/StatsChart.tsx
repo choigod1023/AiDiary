@@ -1,199 +1,85 @@
-import React from "react";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Bar } from "react-chartjs-2";
+import { CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
+import { Line } from "react-chartjs-2";
+import { formatMonthDay, parseDiaryDate } from "../utils/date";
+import type { ChartTheme, EmotionRow } from "../pages/StatsPage";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-);
+ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Tooltip, Legend);
 
-interface EmotionMix {
-  date: string;
-  emotions: {
-    [key: string]: number; // 감정 이름과 비율 (0-100)
-  };
+const lineColors = ["#E8A317", "#2E9E6B", "#7A5AF8", "#3B82F6", "#EF6A5B", "#8A8F87"];
+
+interface Props {
+  emotionData: { date: string; emotions: Record<string, number> }[];
+  rows: EmotionRow[];
+  theme: ChartTheme;
 }
 
-interface StatsChartProps {
-  emotionData: EmotionMix[];
-}
+export default function StatsChart({ emotionData, rows, theme }: Props) {
+  const points = emotionData
+    .map(entry => ({ ...entry, time: parseDiaryDate(entry.date)?.getTime() }))
+    .filter(entry => entry.time !== undefined)
+    .sort((a, b) => a.time! - b.time!);
 
-const StatsChart: React.FC<StatsChartProps> = ({ emotionData }) => {
-  // 날짜 오름차순 정렬 (이전 → 최근)
-  const sortedData = [...emotionData].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-  );
-
-  // 모든 고유 감정 목록 추출
-  const allEmotions = Array.from(
-    new Set(sortedData.flatMap((entry) => Object.keys(entry.emotions)))
-  );
-
-  // 평균 감정 비율 계산
-  const averageEmotions = allEmotions.reduce((acc, emotion) => {
-    const sum = sortedData.reduce(
-      (sum, entry) => sum + (entry.emotions[emotion] || 0),
-      0
-    );
-    acc[emotion] = sum / Math.max(1, sortedData.length);
-    return acc;
-  }, {} as { [key: string]: number });
-
-  // 상위 5개 감정만 사용
-  const topEmotions = Object.entries(averageEmotions)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([emotion]) => emotion);
-
-  // 고정 팔레트 (상위 5개 전용, 모두 다른 색)
-  const palette = [
-    "#ff6b6b", // red
-    "#4dabf7", // blue
-    "#ffd43b", // yellow
-    "#69db7c", // green
-    "#b197fc", // purple
-  ];
-
-  // 스택 바 차트 데이터 (상위 5개 감정만)
-  const stackedBarData = {
-    labels: sortedData.map((entry) => entry.date),
-    datasets: topEmotions.map((emotion, index) => ({
-      label: emotion,
-      data: sortedData.map((entry) => entry.emotions[emotion] || 0),
-      backgroundColor: palette[index % palette.length] + "99", // 60% alpha
-      borderColor: palette[index % palette.length],
-      borderWidth: 1,
-    })),
-  };
-
-  // 도넛 옵션 제거 (중복 시각화 제거)
-
-  // 다크 모드 동기화: class 변경이나 시스템 테마 변경 시 반영
-  const [isDark, setIsDark] = React.useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark")
-  );
-  React.useEffect(() => {
-    const mq =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-    const update = () => {
-      const byClass = document.documentElement.classList.contains("dark");
-      setIsDark(byClass || (mq ? mq.matches : false));
-    };
-    update();
-    if (mq && mq.addEventListener) {
-      mq.addEventListener("change", update);
-    }
-    const obs = new MutationObserver(update);
-    obs.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-    return () => {
-      if (mq && mq.removeEventListener) {
-        mq.removeEventListener("change", update);
-      }
-      obs.disconnect();
-    };
-  }, []);
-  const axisColor = isDark ? "#e5e7eb" : "#1f2937"; // gray-200 / gray-800
-  const gridColor = isDark ? "rgba(229,231,235,0.15)" : "rgba(31,41,55,0.1)";
-
-  const barOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false,
-      },
-      title: {
-        display: false,
-      },
-    },
-    scales: {
-      x: {
-        stacked: true,
-        grid: { color: gridColor },
-        ticks: { color: axisColor, font: { size: 12 } },
-      },
-      y: {
-        stacked: true,
-        beginAtZero: true,
-        max: 100,
-        ticks: {
-          color: axisColor,
-          font: { size: 12 },
-          callback: function (value: string | number) {
-            return `${value}%`;
-          },
-        },
-        grid: { color: gridColor },
-      },
-    },
-  };
-
-  // 가로 스크롤 컨테이너: 최근 데이터가 오른쪽에 위치 → 초기 스크롤을 오른쪽 끝으로 이동
-  const scrollRef = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => {
-    const el = scrollRef.current;
-    if (el) {
-      el.scrollLeft = el.scrollWidth;
-    }
-  }, [sortedData.length]);
-
-  // 차트 너비: 데이터 길이에 비례하여 확대 (가로 스크롤 유도)
-  const chartWidth = Math.max(900, sortedData.length * 64);
+  if (!points.length) return <p className="text-sm text-sub">아직 추이를 보여 줄 기록이 없어요.</p>;
 
   return (
-    <div className="flex flex-col gap-12 w-full">
-      <div className="w-full bg-white border border-amber-200 p-8 rounded-xl shadow-sm h-[700px] dark:bg-gray-800 dark:border-gray-700">
-        {/* 고정 제목 + 커스텀 범례 (가로 스크롤 영역 밖) */}
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold text-stone-800 dark:text-stone-100">
-            감정 비율 변화
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {topEmotions.map((emotion, index) => (
-              <div key={emotion} className="flex gap-2 items-center text-sm">
-                <span
-                  className="inline-block w-3 h-3 rounded-sm"
-                  style={{ backgroundColor: palette[index % palette.length] }}
-                />
-                <span className="text-stone-700 dark:text-stone-200">
-                  {emotion}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div
-          ref={scrollRef}
-          className="overflow-x-auto w-full h-[calc(100%-2rem)]"
-        >
-          <div style={{ width: chartWidth, height: "100%" }}>
-            <Bar
-              key={`stacked-${isDark ? "dark" : "light"}`}
-              data={stackedBarData}
-              options={barOptions}
-            />
-          </div>
-        </div>
-      </div>
+    <div className="relative h-72">
+      <Line
+        aria-label={`${formatMonthDay(points[0].date)}부터 ${formatMonthDay(points[points.length - 1].date)}까지의 감정 비율 변화`}
+        data={{
+          labels: points.map(point => formatMonthDay(point.date)),
+          datasets: rows.map((row, index) => {
+            // 파스텔은 선으로 구분이 어려워서 추이 차트는 선명한 구분 색을 써요.
+            const stroke = lineColors[index % lineColors.length];
+            return {
+              label: row.label,
+              data: points.map(point => point.emotions[row.key] ?? 0),
+              borderColor: stroke,
+              backgroundColor: stroke,
+              borderWidth: 2,
+              borderDash: index < 3 ? [] : index === 3 ? [6, 3] : [2, 3],
+              pointRadius: points.length > 20 ? 0 : 3,
+              tension: 0.4,
+            };
+          }),
+        }}
+        options={{
+          maintainAspectRatio: false,
+          animation: theme.motion ? { duration: 300 } : false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { font: theme.font, color: theme.text, boxWidth: 16, boxHeight: 4, padding: 12 },
+            },
+            tooltip: {
+              backgroundColor: theme.ink,
+              titleColor: theme.surface,
+              bodyColor: theme.surface,
+              titleFont: theme.font,
+              bodyFont: theme.font,
+              callbacks: {
+                label: item => `${item.dataset.label} ${item.formattedValue}%`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { font: theme.font, color: theme.text, maxRotation: 0, maxTicksLimit: 5 },
+            },
+            y: {
+              min: 0, max: 100,
+              grid: { color: theme.grid },
+              border: { display: false },
+              ticks: {
+                font: theme.font, color: theme.text, stepSize: 25,
+                callback: value => `${value}%`,
+              },
+            },
+          },
+        }}
+      />
     </div>
   );
-};
-
-export default StatsChart;
+}
