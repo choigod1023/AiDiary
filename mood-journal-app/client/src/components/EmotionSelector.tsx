@@ -27,7 +27,7 @@ export default function EmotionSelector({
   return (
     <span className={`relative isolate flex items-center justify-center overflow-hidden ${children ? "gap-3 rounded-2xl p-3" : "aspect-square w-full max-w-10 rounded-full"}`}>
       <span aria-hidden="true" className={`absolute inset-0 -z-10 opacity-60 ${mood?.color ?? "bg-mood-neutral"}`} />
-      <span className={children ? "text-3xl" : "text-xl"}>{emoji}</span>
+      <span className={children ? "text-display" : "text-title-3"}>{emoji}</span>
       {children}
     </span>
   );

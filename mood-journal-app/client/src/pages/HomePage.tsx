@@ -26,7 +26,7 @@ function greeting(hour: number) {
 }
 
 const card = "min-w-0 rounded-card bg-surface p-5 shadow-soft sm:p-6";
-const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-caption-3 font-medium text-sub">AI</span>;
 
 export default function HomePage() {
   const Grid = useIsDesktop() ? HomeDesktop : HomeMobile;
@@ -74,16 +74,16 @@ export default function HomePage() {
 
   return (
     <div className="animate-in mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
-      {IS_TOSS && <Link className="flex min-h-11 items-center justify-end text-primary" to="/settings">설정 및 일기 백업</Link>}
+      {IS_TOSS && <Link className="flex min-h-11 items-center justify-end text-body-2 font-medium text-primary" to="/settings">설정 및 일기 백업</Link>}
       <section className="relative isolate overflow-hidden rounded-card bg-surface px-6 py-8 shadow-soft sm:p-10">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-80 blur-3xl">
           <div className="absolute -left-12 -top-24 h-72 w-1/2 rounded-full bg-mood-happy" />
           <div className="absolute -bottom-28 left-1/4 h-72 w-1/2 rounded-full bg-mood-calm" />
           <div className="absolute -right-12 -top-16 h-72 w-1/2 rounded-full bg-mood-anxious" />
         </div>
-        <p className="font-medium text-primary">{greeting(new Date(now + seoulOffset).getUTCHours())}</p>
-        <h1 className="mt-2 text-2xl font-semibold sm:text-4xl">오늘 마음은 어때요?</h1>
-        <Link to="/write" className="pressable mt-6 flex h-14 items-center justify-center rounded-2xl bg-primary px-8 text-lg font-semibold text-surface hover:opacity-90 sm:w-fit">
+        <p className="text-body-3 font-medium text-sub">{greeting(new Date(now + seoulOffset).getUTCHours())}</p>
+        <h1 className="mt-2 text-title-1 font-bold">오늘 마음은 어때요?</h1>
+        <Link to="/write" className="pressable mt-6 flex min-h-14 items-center justify-center rounded-2xl bg-primary px-8 text-body-2 font-semibold text-surface hover:opacity-90 sm:w-fit">
           오늘 기록하기
         </Link>
       </section>
@@ -96,8 +96,8 @@ export default function HomePage() {
         <Grid>
           <section className={card}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">최근 일기</h2>
-              <Link className="text-sm font-medium text-primary hover:underline" to="/list">전체 보기</Link>
+              <h2 className="text-title-3 font-semibold">최근 일기</h2>
+              <Link className="inline-flex min-h-11 items-center text-body-3 font-medium text-primary hover:underline" to="/list">전체 보기</Link>
             </div>
             <ul className="space-y-3">
               {data.entries.slice(0, 3).map((entry) => (
@@ -105,8 +105,9 @@ export default function HomePage() {
                   <Link className="pressable block rounded-2xl hover:opacity-80" to={`/detail/${entry.id}`}>
                     <EmotionSelector emotion={entry.emotion}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
-                        <span className="text-sm text-sub">
+                        <span className="block truncate text-body-2 font-semibold">{entry.aiTitle && badge} {entry.title || "제목 없음"}</span>
+                        <span className="line-clamp-2 text-body-3 text-sub">{entry.entry}</span>
+                        <span className="text-body-3 tabular-nums text-sub">
                           {formatMonthDay(entry.date)}
                         </span>
                       </span>
@@ -121,7 +122,7 @@ export default function HomePage() {
 
           <section className={card}>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">이번 주 감정</h2>
+              <h2 className="text-title-3 font-semibold">이번 주 감정</h2>
               {!IS_TOSS && badge}
             </div>
             <ol className="mt-4 grid grid-cols-7 gap-1">
@@ -130,7 +131,7 @@ export default function HomePage() {
                 const entry = byDay.get(day);
                 return (
                   <li key={label} aria-current={day === today ? "date" : undefined} className="flex flex-col items-center gap-2">
-                    <span className={day === today ? "text-sm font-semibold text-primary underline underline-offset-4" : "text-sm text-sub"}>{label}</span>
+                    <span className={day === today ? "text-caption-2 font-semibold text-primary underline underline-offset-4" : "text-caption-2 text-sub"}>{label}</span>
                     {entry ? <EmotionSelector emotion={entry.emotion} /> : (
                       <span className="grid aspect-square w-full max-w-10 place-items-center">
                         <span className="h-2 w-2 rounded-full bg-line" />
@@ -145,10 +146,10 @@ export default function HomePage() {
           </section>
 
           <section className={card}>
-            <h2 className="text-lg font-semibold">연속 기록</h2>
+            <h2 className="text-title-3 font-semibold">연속 기록</h2>
             <div className="mt-3 flex items-baseline justify-between tabular-nums">
-              <p className="text-3xl font-semibold text-primary">{streak}일</p>
-              <p className="text-sm text-sub">전체 일기 {data.total}편</p>
+              <p className="text-display font-bold tabular-nums text-primary">{streak}일</p>
+              <p className="text-body-3 tabular-nums text-sub">전체 일기 {data.total}편</p>
             </div>
           </section>
         </Grid>

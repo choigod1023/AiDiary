@@ -78,15 +78,15 @@ const UpdateNotification: React.FC = () => {
     <div className="fixed right-4 bottom-[var(--tab-space)] md:bottom-4 z-50 p-4 max-w-sm text-ink bg-surface rounded-card shadow-soft">
       <div className="flex justify-between items-center">
         <div>
-          <h3 className="font-semibold">새 버전이 있어요</h3>
-          <p className="text-sm opacity-90">
+          <h3 className="text-title-3 font-semibold">새 버전이 있어요</h3>
+          <p className="text-body-3 opacity-90">
             업데이트를 적용하려면 새로고침하세요
           </p>
         </div>
         <div className="flex gap-2 ml-4">
           <button
             onClick={handleUpdate}
-            className="px-3 py-1 text-sm font-medium text-primary bg-bg rounded-lg"
+            className="px-3 py-1 text-body-2 font-medium text-primary bg-bg rounded-lg"
           >
             새로고침
           </button>

@@ -21,10 +21,10 @@ export default function BottomTabBar() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            `pressable flex h-14 flex-col items-center justify-center gap-1 rounded-[20px] text-xs ${
+            `pressable flex min-h-14 flex-col items-center justify-center gap-1 rounded-[20px] text-caption-2 font-medium ${
               isActive || (isDetail && to === "/list")
-                ? "bg-mood-calm font-semibold text-primary"
-                : "font-medium text-sub hover:text-ink"
+                ? "bg-mood-calm text-primary"
+                : "text-sub hover:text-ink"
             }`
           }
         >

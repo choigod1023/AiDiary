@@ -19,7 +19,7 @@ export default function StatsChart({ emotionData, rows, theme }: Props) {
     .filter(entry => entry.time !== undefined)
     .sort((a, b) => a.time! - b.time!);
 
-  if (!points.length) return <p className="text-sm text-sub">아직 추이를 보여 줄 기록이 없어요.</p>;
+  if (!points.length) return <p className="text-body-3 text-sub">아직 추이를 보여 줄 기록이 없어요.</p>;
 
   return (
     <div className="relative h-72">

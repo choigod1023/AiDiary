@@ -9,7 +9,7 @@ import EmotionChart from "../components/EmotionChart";
 import StatsChart from "../components/StatsChart";
 
 const card = "min-w-0 rounded-card bg-surface p-5 shadow-soft sm:p-6";
-const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-caption-3 font-medium text-sub">AI</span>;
 
 const moods = [
   { keys: ["happy", "joy", "행복", "기쁨"], faces: "😊😄😁😀🥰😍🙂😆🥳😂", background: "bg-mood-happy" },
@@ -39,7 +39,7 @@ function readTheme() {
   const styles = getComputedStyle(document.documentElement);
   const token = (name: string) => styles.getPropertyValue(name).trim();
   return {
-    font: { family: '"Pretendard Variable", Pretendard, sans-serif', size: 12 },
+    font: { family: styles.fontFamily, size: 12 },
     text: token("--text-sub"),
     grid: token("--border"),
     ink: token("--text"),
@@ -104,26 +104,26 @@ export default function StatsPage() {
 
   return (
     <div className="animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
-      <h1 className="text-2xl font-semibold">감정 통계</h1>
+      <h1 className="text-title-2 font-bold">감정 통계</h1>
       <section aria-label="감정 캘린더" className={card}>
         {list.data ? <MoodCalendar entries={entries} getMood={getMood} /> : list.error ? (
           <p role="alert">일기를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
         ) : <p role="status">일기를 불러오고 있어요.</p>}
-        {hasMore && history.isLoading && <p role="status" className="mt-3 text-sm text-sub">이전 일기를 불러오고 있어요.</p>}
-        {history.error && <p role="alert" className="mt-3 text-sm text-sub">이전 일기를 불러오지 못해 최근 10편만 보여 드려요.</p>}
+        {hasMore && history.isLoading && <p role="status" className="mt-3 text-body-3 text-sub">이전 일기를 불러오고 있어요.</p>}
+        {history.error && <p role="alert" className="mt-3 text-body-3 text-sub">이전 일기를 불러오지 못해 최근 10편만 보여 드려요.</p>}
       </section>
-      <p className="flex items-center gap-2 text-sm text-sub">{badge} {IS_TOSS ? "감정 비율과 추이는 AI가 분석한 일기만 반영해요." : "AI가 일기 내용을 분석한 결과예요"}</p>
+      <p className="flex items-center gap-2 text-body-3 text-sub">{badge} {IS_TOSS ? "감정 비율과 추이는 AI가 분석한 일기만 반영해요." : "AI가 일기 내용을 분석한 결과예요"}</p>
       <div className="grid grid-cols-2 gap-4 sm:gap-6">
         <section className={card}>
-          <h2 className="text-sm text-sub">총 일기 수</h2>
-          <p className="mt-4 text-3xl font-semibold tabular-nums">
-            {total !== undefined ? <>{total}<span className="ml-1 text-base">편</span></> : "—"}
+          <h2 className="text-title-3 font-semibold text-sub">총 일기 수</h2>
+          <p className="mt-4 text-display font-bold tabular-nums">
+            {total !== undefined ? <>{total}<span className="ml-1 text-body-2">편</span></> : "—"}
           </p>
         </section>
         <section className={card}>
-          <h2 className="flex flex-wrap items-center gap-1 text-sm text-sub">가장 많이 느낀 감정 {badge}</h2>
-          <p className="mt-3 flex flex-wrap items-center gap-2 font-semibold">
-            {top ? <><span aria-hidden="true" className="text-4xl">{top.emoji}</span>{!IS_TOSS || top.emoji !== top.label ? top.label : null}</> : "—"}
+          <h2 className="flex flex-wrap items-center gap-1 text-title-3 font-semibold text-sub">가장 많이 느낀 감정 {badge}</h2>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-body-2 font-semibold">
+            {top ? <><span aria-hidden="true" className="text-display">{top.emoji}</span>{!IS_TOSS || top.emoji !== top.label ? top.label : null}</> : "—"}
           </p>
         </section>
       </div>
@@ -132,11 +132,11 @@ export default function StatsPage() {
         : !top ? <p className={card}>아직 분석한 감정이 없어요.</p> : (
           <>
             <section className={card}>
-              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">평균 감정 비율 {badge}</h2>
+              <h2 className="mb-4 flex items-center gap-2 text-title-3 font-semibold">평균 감정 비율 {badge}</h2>
               <EmotionChart rows={rows} theme={theme} />
             </section>
             <section className={card}>
-              <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">감정 추이 {badge}</h2>
+              <h2 className="mb-4 flex items-center gap-2 text-title-3 font-semibold">감정 추이 {badge}</h2>
               <StatsChart emotionData={trends} rows={rows.slice(0, 5)} theme={theme} />
             </section>
           </>

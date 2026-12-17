@@ -51,13 +51,13 @@ const PWAInstallPrompt: React.FC = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
           <div className="flex justify-center items-center w-10 h-10 bg-gradient-to-br from-amber-400 to-yellow-500 rounded-lg">
-            <span className="text-xl text-white">📱</span>
+            <span className="text-title-3 text-white">📱</span>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+            <h3 className="text-title-3 font-semibold text-gray-900 dark:text-white">
               Mood Journal 앱 설치
             </h3>
-            <p className="text-xs text-gray-600 dark:text-gray-400">
+            <p className="text-body-3 text-gray-600 dark:text-gray-400">
               홈 화면에 추가하여 더 빠르게 접근하세요
             </p>
           </div>
@@ -65,13 +65,13 @@ const PWAInstallPrompt: React.FC = () => {
         <div className="flex items-center space-x-2">
           <button
             onClick={handleInstallClick}
-            className="px-3 py-2 text-xs text-white bg-amber-500 rounded-lg hover:bg-amber-600 transition-colors"
+            className="px-3 py-2 text-body-2 text-white bg-amber-500 rounded-lg hover:bg-amber-600 transition-colors"
           >
             설치
           </button>
           <button
             onClick={handleDismiss}
-            className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+            className="px-3 py-2 text-body-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
           >
             나중에
           </button>

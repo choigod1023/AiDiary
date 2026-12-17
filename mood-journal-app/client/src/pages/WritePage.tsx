@@ -126,7 +126,7 @@ const WritePage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-24 sm:pt-8 md:pb-28">
-      <h1 className="sr-only">일기 작성</h1>
+      <h1 className="sr-only text-title-2 font-bold">일기 작성</h1>
       {ask && <AIConsent onChange={() => setAsk(false)} />}
       <DiaryEditor
         entry={{

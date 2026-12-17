@@ -17,8 +17,8 @@ const LoginPage: React.FC = () => {
   return (
     <div className="flex flex-col justify-center items-center w-full min-h-screen text-gray-900 bg-amber-50 min-w-screen dark:bg-gray-900 dark:text-white">
       <div className="p-8 mx-4 w-full max-w-md bg-white rounded-2xl shadow-xl dark:bg-gray-800 text-center">
-        <div className="text-6xl mb-4">🔒</div>
-        <h1 className="mb-2 text-3xl font-bold">로그인이 필요합니다</h1>
+        <div className="text-display mb-4">🔒</div>
+        <h1 className="mb-2 text-title-2 font-bold">로그인이 필요합니다</h1>
         <p className="mb-6 text-gray-600 dark:text-gray-300">
           계정으로 로그인하여 계속 진행하세요.
         </p>

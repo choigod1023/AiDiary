@@ -31,7 +31,7 @@ export default function MoodCalendar({ entries, getMood }: Props) {
   return (
     <>
       <div className="mb-3 flex items-center justify-between">
-        <h2 aria-live="polite" className="text-lg font-semibold">{year}년 {index + 1}월</h2>
+        <h2 aria-live="polite" className="text-title-3 tabular-nums font-semibold">{year}년 {index + 1}월</h2>
         <div className="flex gap-1">
           {[-1, 1].map((step) => (
             <button
@@ -39,7 +39,7 @@ export default function MoodCalendar({ entries, getMood }: Props) {
               type="button"
               aria-label={step < 0 ? "이전 달" : "다음 달"}
               onClick={() => setMonth(new Date(Date.UTC(year, index + step, 1)))}
-              className="pressable grid size-11 place-items-center rounded-xl text-sub hover:bg-bg"
+              className="pressable grid min-h-11 min-w-11 place-items-center rounded-xl text-sub hover:bg-bg"
             >
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={step < 0 ? "m15 6-6 6 6 6" : "m9 6 6 6-6 6"} />
@@ -48,9 +48,9 @@ export default function MoodCalendar({ entries, getMood }: Props) {
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs tabular-nums sm:gap-2 sm:text-sm">
+      <div className="-mx-4 grid grid-cols-7 justify-center gap-x-[4px] gap-y-1 xs:grid-cols-[repeat(7,minmax(44px,1fr))] text-center text-caption-1 tabular-nums sm:mx-0 sm:gap-2">
         {Array.from("월화수목금토일", (day) => (
-          <span key={day} className="pb-2 text-sub">{day}</span>
+          <span key={day} className="pb-2 text-caption-3 text-sub">{day}</span>
         ))}
         {Array.from({ length: days }, (_, i) => {
           const day = i + 1;
@@ -61,7 +61,7 @@ export default function MoodCalendar({ entries, getMood }: Props) {
             style: i === 0 ? { gridColumnStart: offset + 1 } : undefined,
             "aria-current": isToday ? "date" as const : undefined,
           };
-          const cell = `flex h-14 flex-col items-center rounded-xl pt-1 sm:h-16 ${isToday ? "ring-2 ring-inset ring-primary font-semibold text-primary" : ""}`;
+          const cell = `flex min-h-14 flex-col items-center rounded-xl pt-1 sm:min-h-16 ${isToday ? "ring-2 ring-inset ring-primary font-semibold text-primary" : ""}`;
           if (!entry) return <span key={key} {...props} className={cell}>{day}</span>;
 
           const mood = getMood(entry.emotion);
@@ -74,8 +74,8 @@ export default function MoodCalendar({ entries, getMood }: Props) {
               className={`pressable ${cell} ${IS_TOSS && entry.aiEmotion ? "min-h-20" : ""} ${mood.background} hover:opacity-80`}
             >
               {day}
-              {IS_TOSS && entry.aiEmotion && <span className="rounded-md bg-bg px-1 text-xs text-sub">AI</span>}
-              <span className="text-xl sm:text-2xl">{mood.emoji}</span>
+              {IS_TOSS && entry.aiEmotion && <span className="rounded-md bg-bg px-1 text-caption-3 text-sub">AI</span>}
+              <span className="text-title-3">{mood.emoji}</span>
             </Link>
           );
         })}

@@ -1,4 +1,4 @@
-@import "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 @tailwind base;
 @tailwind components;
@@ -42,7 +42,8 @@
 
 @layer base {
   html {
-    font-family: "Pretendard Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 100%;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -50,11 +51,29 @@
     min-height: 100dvh;
     background: var(--bg);
     color: var(--text);
-    -webkit-font-smoothing: antialiased;
+    @apply text-body-3 antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, input, textarea, select {
+    word-break: inherit;
+    overflow-wrap: inherit;
+  }
+
+  button {
+    @apply text-body-2 font-semibold;
+    min-height: 44px;
+    min-width: 44px;
   }
 
   input, textarea, select {
-    font-size: 16px;
+    @apply text-body-2;
     background-color: var(--surface);
   }
 
@@ -65,11 +84,23 @@
 }
 
 @layer utilities {
+  .text-reading {
+    @apply text-body-1;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .text-feedback {
+    @apply text-body-3;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
   .safe-top { padding-top: env(safe-area-inset-top, 0px); }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .safe-left { padding-left: env(safe-area-inset-left, 0px); }
   .safe-right { padding-right: env(safe-area-inset-right, 0px); }
-  .header-mobile { height: calc(56px + env(safe-area-inset-top, 0px)); }
+  .header-mobile { min-height: calc(56px + env(safe-area-inset-top, 0px)); }
   .touch-target { min-width: 44px; min-height: 44px; }
 }
 

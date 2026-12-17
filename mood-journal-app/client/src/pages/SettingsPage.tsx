@@ -51,13 +51,13 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 py-4 text-ink">
-      <h1>설정</h1>
+      <h1 className="text-title-2 font-bold">설정</h1>
       <section className="space-y-4 rounded-card bg-surface p-5 shadow-soft">
-        <h2>일기 백업</h2>
+        <h2 className="text-title-3 font-semibold">일기 백업</h2>
         <p className="text-sub">앱을 삭제하면 기기에 저장된 일기도 지워져요. 가끔 백업해 주세요.</p>
         <button className="min-h-11 text-primary" onClick={download}>백업 내보내기</button>
         <p className="text-sub">같은 ID의 일기는 기기에 있는 내용을 유지해요.</p>
-        <label className="block text-primary">
+        <label className="block text-body-2 font-semibold text-primary">
           백업 가져오기
           <input className="mt-2 block min-h-11 w-full text-ink" type="file" accept=".json,application/json" disabled={reading}
             onChange={event => {

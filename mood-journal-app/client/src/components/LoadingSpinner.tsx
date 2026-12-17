@@ -29,7 +29,7 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         className={`rounded-full border-2 border-current motion-safe:animate-spin border-t-transparent ${sizeClasses[size]} ${colorClasses[color]}`}
       />
       {text && (
-        <p className="mt-2 text-sm text-sub">
+        <p className="mt-2 text-body-3 text-sub">
           {text}
         </p>
       )}

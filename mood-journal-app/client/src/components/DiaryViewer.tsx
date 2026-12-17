@@ -16,7 +16,7 @@ interface DiaryViewerProps {
 const card = "rounded-card bg-surface p-5 shadow-soft sm:p-6";
 const input = "min-h-11 min-w-0 rounded-xl border border-line bg-bg px-3 text-ink placeholder:text-sub focus:ring-2 focus:ring-primary";
 const button = "pressable min-h-11 shrink-0 rounded-xl bg-primary px-4 font-medium text-surface hover:opacity-90 disabled:opacity-50";
-const badge = <span className="rounded-md bg-bg px-2 py-1 text-xs font-medium text-sub">AI</span>;
+const badge = <span className="rounded-md bg-bg px-2 py-1 text-caption-3 font-medium text-sub">AI</span>;
 
 function timestamp(value: string) {
   const date = parseDiaryDate(value);
@@ -56,7 +56,7 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
 
   return (
     <section className={card}>
-      <h2 className="mb-4 text-lg font-semibold">댓글</h2>
+      <h2 className="mb-4 text-title-3 font-semibold">댓글</h2>
       <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => {
         event.preventDefault();
         if (!text.trim() || mutation.isPending) return;
@@ -83,14 +83,14 @@ const ServerComments: React.FC<{ entryId: string; shareToken?: string }> = ({
       </form>
       {mutation.isError && <p role="alert" className="mt-3 text-sub">댓글을 등록하지 못했어요.</p>}
       {isLoading || isError || !data?.comments.length ? (
-        <p role="status" className="mt-4 text-sm text-sub">
+        <p role="status" className="mt-4 text-body-3 text-sub">
           {isLoading ? "댓글을 불러오고 있어요." : isError ? "댓글을 불러오지 못했어요." : "첫 댓글을 남겨 보세요."}
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-line [overflow-wrap:anywhere]">
           {data.comments.map((comment) => (
             <li key={comment.id} className="py-3">
-              <p className="text-sm text-sub">{comment.authorName} {timestamp(comment.createdAt)}</p>
+              <p className="text-caption-2 tabular-nums text-sub">{comment.authorName} {timestamp(comment.createdAt)}</p>
               <p className="mt-1">{comment.content}</p>
             </li>
           ))}
@@ -111,33 +111,33 @@ export default function DiaryViewer({
             <EmotionSelector emotion={entry.emotion} />
           </div>
           <div className="flex items-center justify-center gap-2">
-            <div className="[&>span]:max-w-none [&>span>span:first-child]:hidden [&>span>span:last-child]:text-6xl">
+            <div className="[&>span]:max-w-none [&>span>span:first-child]:hidden [&>span>span:last-child]:text-display">
               <EmotionSelector emotion={entry.emotion} />
             </div>
             {entry.emotion && (!IS_TOSS || entry.aiEmotion) && badge}
           </div>
-          <h1 className="mt-4 text-2xl font-semibold">{entry.title || "제목 없음"} {entry.aiTitle && badge}</h1>
-          <p className="mt-2 text-sm text-sub">{entry.authorName || entry.userId} · {timestamp(entry.date)}</p>
+          <h1 className="mt-4 text-title-2 font-bold text-balance">{entry.title || "제목 없음"} {entry.aiTitle && badge}</h1>
+          <p className="mt-2 text-caption-1 tabular-nums text-sub">{entry.authorName || entry.userId} · {timestamp(entry.date)}</p>
         </header>
-        <p className="whitespace-pre-wrap p-5 leading-[1.8] sm:p-6">{entry.entry}</p>
+        <p className="whitespace-pre-wrap p-5 text-reading sm:p-6">{entry.entry}</p>
       </article>
       {entry.safety && entry.aiFeedback ? (
         <section className={card + " border border-line"} role="status">
-          <h2 className="text-primary">도움이 필요하면</h2>
-          <p className="mt-4 whitespace-pre-wrap">{entry.aiFeedback}</p>
+          <h2 className="text-body-2 font-semibold text-primary">도움이 필요하면</h2>
+          <p className="mt-4 whitespace-pre-wrap text-feedback">{entry.aiFeedback}</p>
         </section>
       ) : ((isOwner && canUseAI()) || entry.aiFeedback) && (
         <section className={card}>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">AI의 한마디</h2>
+            <h2 className="text-body-2 font-semibold">AI의 한마디</h2>
             {badge}
             {isOwner && !entry.aiFeedback && (
-              <button className={`${button} ml-auto text-sm`} disabled={aiLoading} onClick={onAIFeedbackRequest}>
+              <button className={`${button} ml-auto`} disabled={aiLoading} onClick={onAIFeedbackRequest}>
                 {aiLoading ? "생성하고 있어요" : "한마디 듣기"}
               </button>
             )}
           </div>
-          <div aria-live="polite" className="whitespace-pre-wrap leading-[1.8] [overflow-wrap:anywhere]">
+          <div aria-live="polite" className="whitespace-pre-wrap text-feedback">
             {entry.aiFeedback && <p className="mt-4">{entry.aiFeedback}</p>}
           </div>
         </section>

@@ -17,7 +17,7 @@ const BackButton: React.FC<BackButtonProps> = ({
   variant = "default",
 }) => {
   if (IS_TOSS) return null;
-  const baseClasses = "px-4 py-2 rounded-lg transition-colors";
+  const baseClasses = "inline-flex min-h-11 items-center px-4 py-2 text-body-2 font-medium rounded-lg transition-colors";
 
   const variantClasses = {
     default:

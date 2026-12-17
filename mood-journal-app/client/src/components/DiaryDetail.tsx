@@ -75,7 +75,7 @@ const DiaryDetail: React.FC<DiaryDetailProps> = ({
   const action = "pressable min-h-11 rounded-xl border border-line bg-surface px-3 font-medium hover:text-primary disabled:opacity-50";
   return (
     <div className="animate-in mx-auto w-full min-w-0 max-w-2xl space-y-4 px-4 py-4 text-ink sm:space-y-6 sm:py-8">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-body-3">
         {!IS_TOSS && <span className="mr-auto text-sub">{entry.visibility === "shared" ? "링크 공개" : "비공개"}</span>}
         {!IS_TOSS && entry.visibility === "shared" && entry.shareToken && (
           <button className={action} onClick={copyLink}>링크 복사</button>

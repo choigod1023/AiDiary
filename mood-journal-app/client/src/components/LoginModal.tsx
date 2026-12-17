@@ -51,7 +51,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     <div className="flex fixed inset-0 z-50 justify-center items-center bg-black bg-opacity-50">
       <div className="p-8 mx-4 w-full max-w-md bg-white rounded-2xl shadow-xl dark:bg-gray-800">
         <div className="mb-8 text-center">
-          <h2 className="mb-2 text-3xl font-bold text-gray-900 dark:text-white">
+          <h2 className="mb-2 text-title-2 font-bold text-gray-900 dark:text-white">
             로그인
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
@@ -93,14 +93,14 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         <div className="mt-6 text-center">
           <span
             onClick={onClose}
-            className="text-gray-500 underline transition-colors cursor-pointer hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            className="inline-flex min-h-11 items-center text-gray-500 underline transition-colors cursor-pointer hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             나중에 하기
           </span>
         </div>
 
         <div className="p-4 mt-6 bg-blue-50 rounded-lg dark:bg-blue-900/20">
-          <p className="text-sm text-blue-800 dark:text-blue-200">
+          <p className="text-body-3 text-blue-800 dark:text-blue-200">
             🔒 로그인하면 개인 일기가 안전하게 보호됩니다
           </p>
         </div>
