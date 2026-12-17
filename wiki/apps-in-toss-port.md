@@ -45,3 +45,4 @@
 - 같은 조건 gpt-4o-mini는 보통 일기 약 0.00034달러.
 
 시험: 서버 tsc, 클라이언트 build, build:toss 통과. 파서 단위 시험(예시 응답 6건) 통과. 로컬 서버(NODE_ENV production, OpenAI 주소를 닫힌 포트로 돌림)에서 Origin 없음 403, 허용 안 된 Origin 500, 위조 헤더 반복 20회 뒤 429, 빈 본문 400, 3001자 400, 위험 표현 안전 응답 그대로 확인.
+- 운영 배포 후(9f00dee) 확인: health 200, Origin 없는 POST 403, 토스 Origin 위험 표현 안전 응답 200, 허용 안 된 Origin 사전 요청에 허용 헤더 없음. Vercel에서 위조 헤더 반복 시험은 하지 않음.
