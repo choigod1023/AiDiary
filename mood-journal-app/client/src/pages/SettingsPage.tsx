@@ -4,6 +4,18 @@ import AIConsent from "../components/AIConsent";
 import { clearEntries, diaryRepo, mergeBackup } from "../utils/diaryRepo";
 import { dayKey } from "../utils/date";
 
+const PRIVACY_URL = "https://ai-diary-server.vercel.app/privacy";
+
+// 토스 앱 안에서는 SDK의 openURL로 기기 브라우저를 열고, 그 밖(미리보기 등)에서는 새 창으로 연다.
+async function openPrivacy() {
+  try {
+    const { openURL } = await import("@apps-in-toss/web-framework");
+    await openURL(PRIVACY_URL);
+  } catch {
+    window.open(PRIVACY_URL, "_blank", "noopener");
+  }
+}
+
 const action = "pressable block min-h-12 w-full text-left text-body-2 disabled:opacity-50";
 
 export default function SettingsPage() {
@@ -73,6 +85,9 @@ export default function SettingsPage() {
         <p role="status">{reading ? "일기를 가져오고 있어요." : message}</p>
       </section>
       <AIConsent />
+      <section className="rounded-card bg-surface p-5 shadow-soft">
+        <button type="button" className={action} onClick={() => void openPrivacy()}>개인정보 처리방침</button>
+      </section>
     </div>
   );
 }

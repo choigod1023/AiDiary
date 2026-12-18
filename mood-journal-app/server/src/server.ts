@@ -24,6 +24,7 @@ import aiFeedbackRoutes from "./routes/aiFeedbackRoutes";
 import { allowedOriginsAll } from "./allowedOrigins";
 import aiPublicRoutes from "./routes/aiPublicRoutes";
 import shareRoutes from "./routes/shareRoutes";
+import { renderPrivacyHtml } from "./privacyPage";
 
 // 개발 환경에서만 dotenv를 사용
 if (process.env.NODE_ENV !== "production") {
@@ -117,6 +118,11 @@ if (process.env.MONGODB_URI) {
       console.error("MongoDB connection error:", err);
     });
 }
+
+// 개인정보 처리방침 (앱인토스 등록과 앱 설정 화면에서 연결)
+app.get("/privacy", (_req: Request, res: Response) => {
+  res.type("html").set("Cache-Control", "public, max-age=300").send(renderPrivacyHtml());
+});
 
 // Swagger UI 마운트
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(specs));
